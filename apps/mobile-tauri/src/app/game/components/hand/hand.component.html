@@ -1,0 +1,23 @@
+<div class="hand">
+  @if (_cards().length === 0) {
+    <p class="hand__empty">No cards.</p>
+  } @else {
+    <ul class="hand__cards">
+      @for (card of _cards(); track card.id) {
+        <li class="hand__card">
+          <app-card
+            [card]="card"
+            [disabled]="_interactionDisabled()"
+            (cardClicked)="_onCardClicked(card)"
+          />
+        </li>
+      }
+    </ul>
+  }
+
+  <app-suit-picker-dialog
+    [open]="_picker()"
+    (suitPicked)="_onSuitPicked($event)"
+    (cancelled)="_onPickerCancelled()"
+  />
+</div>

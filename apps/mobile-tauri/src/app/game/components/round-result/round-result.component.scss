@@ -1,0 +1,52 @@
+.round-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #2563eb;
+  border-radius: 0.5rem;
+  background: rgba(37, 99, 235, 0.08);
+  font-family: system-ui, sans-serif;
+
+  &__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  &__winner {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  &__scores {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.875rem;
+  }
+
+  &__score {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    &--negative {
+      color: #166534;
+    }
+  }
+
+  &__cta {
+    align-self: flex-start;
+    padding: 0.5rem 1rem;
+    border: 1px solid #2563eb;
+    border-radius: 0.4rem;
+    background: #2563eb;
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+}

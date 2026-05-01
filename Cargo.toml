@@ -1,0 +1,7 @@
+[workspace]
+members = [
+  "crates/game101-core",
+  "crates/game101-bots",
+  "apps/mobile-tauri/src-tauri",
+]
+resolver = "2"

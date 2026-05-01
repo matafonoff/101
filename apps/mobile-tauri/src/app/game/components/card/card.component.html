@@ -1,0 +1,12 @@
+<button
+  type="button"
+  class="card"
+  [class.card--red]="_isRed()"
+  [class.card--disabled]="disabled()"
+  [class.card--selected]="selected()"
+  [disabled]="disabled()"
+  (click)="_onClick()"
+>
+  <span class="card__rank">{{ _rankLabel() }}</span>
+  <span class="card__suit">{{ _suitGlyph() }}</span>
+</button>

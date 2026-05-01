@@ -1,0 +1,32 @@
+<section class="start-local-game">
+  <h2 class="start-local-game__title">New local game</h2>
+
+  <fieldset class="start-local-game__field" [disabled]="_isLoading()">
+    <legend class="start-local-game__legend">Bots</legend>
+    <div class="start-local-game__options">
+      @for (count of _botCountOptions; track count) {
+        <button
+          type="button"
+          class="start-local-game__option"
+          [class.start-local-game__option--active]="count === _botCount()"
+          (click)="_selectBotCount(count)"
+        >
+          {{ count }}
+        </button>
+      }
+    </div>
+  </fieldset>
+
+  <button
+    type="button"
+    class="start-local-game__start"
+    [disabled]="_isLoading()"
+    (click)="_onStart()"
+  >
+    {{ _isLoading() ? 'Starting...' : 'Start' }}
+  </button>
+
+  @if (_error(); as message) {
+    <p class="start-local-game__error">{{ message }}</p>
+  }
+</section>

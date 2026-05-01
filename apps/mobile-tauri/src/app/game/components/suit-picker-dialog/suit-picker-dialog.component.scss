@@ -1,0 +1,67 @@
+.suit-picker-dialog {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 50;
+  font-family: system-ui, sans-serif;
+
+  &__panel {
+    width: min(20rem, 90vw);
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+
+  &__option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.75rem 0.5rem;
+    border: 1px solid #d4d4d4;
+    border-radius: 0.5rem;
+    background: #fafafa;
+    cursor: pointer;
+
+    &--red {
+      color: #c0392b;
+    }
+  }
+
+  &__glyph {
+    font-size: 1.6rem;
+    line-height: 1;
+  }
+
+  &__label {
+    font-size: 0.85rem;
+    text-transform: capitalize;
+  }
+
+  &__cancel {
+    align-self: flex-end;
+    padding: 0.5rem 1rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+}

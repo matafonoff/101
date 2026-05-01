@@ -1,0 +1,9 @@
+<main class="app">
+  <h1 class="app__title">Game 101</h1>
+
+  @if (_hasGame()) {
+    <app-game-table />
+  } @else {
+    <app-start-local-game />
+  }
+</main>

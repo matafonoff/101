@@ -1,0 +1,38 @@
+@if (_phase() === 'roundFinished' || _phase() === 'gameFinished') {
+  <section class="round-result">
+    <h3 class="round-result__title">
+      @if (_phase() === 'gameFinished') {
+        Game finished
+      } @else {
+        Round finished
+      }
+    </h3>
+
+    @if (_winnerName(); as winner) {
+      <p class="round-result__winner">Winner: <strong>{{ winner }}</strong></p>
+    }
+
+    @if (_scores().length > 0) {
+      <ul class="round-result__scores">
+        @for (row of _scores(); track row.key) {
+          <li
+            class="round-result__score"
+            [class.round-result__score--negative]="row.delta < 0"
+          >
+            <span>{{ row.playerName }}</span>
+            <span>
+              {{ row.delta > 0 ? '+' : '' }}{{ row.delta }}
+              <small>(total {{ row.total }})</small>
+            </span>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (_phase() === 'gameFinished') {
+      <button type="button" class="round-result__cta" (click)="_onNewGame()">New game</button>
+    } @else {
+      <button type="button" class="round-result__cta" (click)="_onNextRound()">Next round</button>
+    }
+  </section>
+}

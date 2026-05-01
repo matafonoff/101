@@ -1,0 +1,29 @@
+<ul class="player-strip">
+  @for (row of _rows(); track row.id) {
+    <li
+      class="player-strip__row"
+      [class.player-strip__row--current]="row.isCurrent"
+      [class.player-strip__row--you]="row.isYou"
+      [class.player-strip__row--eliminated]="row.status === 'eliminated'"
+    >
+      <span class="player-strip__name">
+        {{ row.displayName }}
+        @if (row.isYou) {
+          <span class="player-strip__badge">you</span>
+        } @else if (row.botDifficulty; as diff) {
+          <span class="player-strip__badge">bot · {{ diff }}</span>
+        }
+      </span>
+      <span class="player-strip__meta">
+        <span class="player-strip__cards">cards: {{ row.cardsCount }}</span>
+        <span class="player-strip__score">score: {{ row.totalScore }}</span>
+        @if (row.status === 'eliminated') {
+          <span class="player-strip__tag player-strip__tag--eliminated">out</span>
+        }
+        @if (row.isCurrent && row.status === 'active') {
+          <span class="player-strip__tag player-strip__tag--turn">turn</span>
+        }
+      </span>
+    </li>
+  }
+</ul>

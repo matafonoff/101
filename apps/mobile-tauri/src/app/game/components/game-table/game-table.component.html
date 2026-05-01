@@ -1,0 +1,56 @@
+@if (_game(); as game) {
+  <section class="game-table">
+    <header class="game-table__header">
+      <div class="game-table__meta">
+        <span class="game-table__round">Round {{ game.roundNumber }}</span>
+        <span class="game-table__phase">{{ _phaseLabel() }}</span>
+        @if (_direction(); as dir) {
+          <span class="game-table__direction">{{ dir === 'clockwise' ? 'cw' : 'ccw' }}</span>
+        }
+      </div>
+      @if (_currentPlayer(); as cur) {
+        <div class="game-table__current">Turn: {{ cur.displayName }}</div>
+      }
+    </header>
+
+    <app-player-strip
+      [players]="game.players"
+      [currentPlayerId]="game.currentPlayerId"
+      [yourPlayerId]="game.yourPlayerId"
+    />
+
+    <div class="game-table__discard">
+      <span class="game-table__discard-label">Top:</span>
+      <app-card [card]="game.topDiscard" [disabled]="true" />
+      @if (game.declaredSuit; as suit) {
+        <span class="game-table__declared">declared: {{ suit }}</span>
+      }
+    </div>
+
+    <app-hand />
+
+    <app-action-bar />
+
+    <app-round-result />
+
+    <app-event-feed [events]="game.lastEvents" [players]="game.players" />
+
+    @if (_isLoading()) {
+      <p class="game-table__loading" aria-live="polite">Working...</p>
+    }
+
+    @if (_error(); as message) {
+      <div class="game-table__error" role="alert">
+        <span class="game-table__error-message">{{ message }}</span>
+        <button
+          type="button"
+          class="game-table__error-dismiss"
+          (click)="_onDismissError()"
+          aria-label="Dismiss error"
+        >
+          Dismiss
+        </button>
+      </div>
+    }
+  </section>
+}

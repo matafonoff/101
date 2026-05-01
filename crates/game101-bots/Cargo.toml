@@ -1,0 +1,12 @@
+[package]
+name = "game101-bots"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+game101-core = { path = "../game101-core" }
+thiserror = "1"
+
+[dev-dependencies]
+rand = "0.8"
+uuid = { version = "1", features = ["v4"] }

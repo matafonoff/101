@@ -1,0 +1,18 @@
+<div class="action-bar">
+  <button
+    type="button"
+    class="action-bar__button action-bar__button--draw"
+    [disabled]="_drawDisabled()"
+    (click)="_onDraw()"
+  >
+    Draw
+  </button>
+  <button
+    type="button"
+    class="action-bar__button action-bar__button--end"
+    [disabled]="_endDisabled()"
+    (click)="_onEnd()"
+  >
+    End turn
+  </button>
+</div>

@@ -1,0 +1,73 @@
+.start-local-game {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem 1rem;
+  max-width: 24rem;
+  margin: 0 auto;
+  font-family: system-ui, sans-serif;
+
+  &__title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  &__field {
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+
+  &__legend {
+    padding: 0;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+  }
+
+  &__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__option {
+    flex: 1 1 0;
+    min-width: 2.5rem;
+    padding: 0.6rem 0;
+    font-size: 1rem;
+    border: 1px solid currentColor;
+    border-radius: 0.375rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &--active {
+      background: currentColor;
+
+      // Invert the label colour against the active background.
+      color: #fff;
+    }
+  }
+
+  &__start {
+    padding: 0.75rem 1.25rem;
+    font-size: 1rem;
+    border: 1px solid currentColor;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: #c0392b;
+    font-size: 0.875rem;
+  }
+}

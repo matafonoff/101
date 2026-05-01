@@ -1,0 +1,25 @@
+pub mod card;
+pub mod command;
+pub mod deck;
+pub mod engine;
+pub mod error;
+pub mod event;
+pub mod player;
+pub mod rules;
+pub mod scoring;
+pub mod setup;
+pub mod state;
+pub mod validate;
+
+pub use card::{Card, CardId, Rank, Suit};
+pub use command::GameCommand;
+pub use deck::{create_deck_36, refill_deck_from_discard, shuffle_deck};
+pub use engine::{apply_event, apply_events, can_cover, handle_command};
+pub use error::GameError;
+pub use event::GameEvent;
+pub use player::{PlayerId, PlayerKind, PlayerState, PlayerStatus};
+pub use rules::Rules;
+pub use scoring::{apply_total_score_rule, card_score, finish_bonus, hand_score, ScoreRuleResult};
+pub use setup::{start_new_game, start_next_round, NewGameOptions, NewPlayer};
+pub use state::{Direction, GameId, GameState, RoundId, TurnPhase};
+pub use validate::validate_state;

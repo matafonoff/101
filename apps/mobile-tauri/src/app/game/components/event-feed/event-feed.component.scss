@@ -1,0 +1,35 @@
+.event-feed {
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+
+  &__title {
+    margin: 0 0 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #555;
+  }
+
+  &__empty {
+    margin: 0;
+    color: #777;
+  }
+
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    max-height: 12rem;
+    overflow-y: auto;
+  }
+
+  &__row {
+    padding: 0.25rem 0.4rem;
+    border-radius: 0.25rem;
+    background: rgba(0, 0, 0, 0.04);
+  }
+}
