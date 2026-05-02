@@ -2,4 +2,4 @@
 alwaysApply: true
 ---
 
-Load context from ./docs/00_project_context.md and ./docs/context/angular_conventions.md for Angular/Tauri app work.
+Load context from ./docs/00_project_context.md and ./docs/context/angular_conventions.md and ./docs/context/i18n_translations.md for Angular/Tauri app work.

@@ -1,0 +1,78 @@
+<section class="lobby-panel">
+  <h2 class="lobby-panel__title">{{ 'online.lobby.title' | transloco }}</h2>
+  @if (_showOfflineHint()) {
+    <p class="lobby-panel__hint">{{ 'online.offline.moreInOnline' | transloco }}</p>
+  }
+
+  @if (_rooms.error()) {
+    <p class="lobby-panel__error">{{ _rooms.error() }}</p>
+  }
+
+  <div class="lobby-panel__actions">
+    <button (click)="_onRefresh()" [disabled]="_rooms.isLoading()">{{ 'online.lobby.refreshRooms' | transloco }}</button>
+    <button (click)="_showCreate.set(!_showCreate())">
+      {{ _showCreate() ? ('online.lobby.cancel' | transloco) : ('online.lobby.createRoom' | transloco) }}
+    </button>
+  </div>
+
+  @if (_showCreate()) {
+    <div class="lobby-panel__create-form">
+      <h3>{{ 'online.lobby.newRoom' | transloco }}</h3>
+      <label>
+        {{ 'online.lobby.maxPlayers' | transloco }}
+        <input type="number" min="2" max="6" [value]="_maxPlayers()" (change)="_onMaxPlayersChange($event)" />
+      </label>
+      <label>
+        <input type="checkbox" [checked]="_isPublic()" (change)="_isPublic.set(!_isPublic())" />
+        {{ 'online.lobby.publicRoom' | transloco }}
+      </label>
+      @if (!_isPublic()) {
+        <label>
+          {{ 'online.lobby.password' | transloco }}
+          <input type="text" [value]="_password()" (input)="_onPasswordInput($event)" />
+        </label>
+      }
+      <button (click)="_onCreate()" [disabled]="_rooms.isLoading()">
+        @if (_rooms.isLoading()) {
+          {{ 'online.lobby.creating' | transloco }}
+        } @else {
+          {{ 'online.lobby.create' | transloco }}
+        }
+      </button>
+    </div>
+  }
+
+  @if (_seatPickerRoom(); as pickerRoom) {
+    <div class="lobby-panel__seat-picker">
+      <p class="lobby-panel__seat-picker-prompt">{{ 'online.lobby.selectSeat' | transloco }}</p>
+      <div class="lobby-panel__seat-picker-seats">
+        @for (seat of _openSeatIndices(pickerRoom); track seat) {
+          <button
+            class="lobby-panel__seat-btn"
+            [class.lobby-panel__seat-btn--active]="_selectedSeatIndex() === seat"
+            (click)="_onSeatSelect(seat)"
+          >{{ seat }}</button>
+        }
+      </div>
+      <div class="lobby-panel__seat-picker-actions">
+        <button (click)="_onSeatPickerConfirm()" [disabled]="_selectedSeatIndex() === null || _rooms.isLoading()">
+          {{ 'online.lobby.join' | transloco }}
+        </button>
+        <button (click)="_onSeatPickerCancel()">{{ 'online.lobby.cancel' | transloco }}</button>
+      </div>
+    </div>
+  }
+
+  <ul class="lobby-panel__room-list">
+    @for (room of _rooms.publicRooms(); track room.roomId) {
+      <li class="lobby-panel__room-item">
+        <span class="lobby-panel__room-id">{{ room.roomId }}</span>
+        <span class="lobby-panel__room-seats">{{ room.seatCount }}/{{ room.maxPlayers }}</span>
+        <span class="lobby-panel__room-status">{{ room.status }}</span>
+        <button (click)="_onJoin(room)" [disabled]="_rooms.isLoading()">{{ 'online.lobby.join' | transloco }}</button>
+      </li>
+    } @empty {
+      <li class="lobby-panel__empty">{{ 'online.lobby.emptyPublic' | transloco }}</li>
+    }
+  </ul>
+</section>

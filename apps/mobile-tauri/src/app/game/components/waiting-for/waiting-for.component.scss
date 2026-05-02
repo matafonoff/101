@@ -1,0 +1,55 @@
+.waiting-for {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+
+  &__player {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__name {
+    font-size: 0.875rem;
+    color: var(--color-text-secondary, #aaa);
+
+    &--you {
+      color: var(--color-warning, #ffb74d);
+      font-weight: 600;
+    }
+  }
+
+  &__progress-wrap {
+    height: 4px;
+    background: var(--color-surface-muted, #333);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  &__progress-bar {
+    height: 100%;
+    background: var(--color-warning, #ffb74d);
+    border-radius: 2px;
+    transition: width 0.5s linear;
+
+    &--kick {
+      background: var(--color-danger, #e57373);
+    }
+  }
+
+  &__stay {
+    align-self: flex-start;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--color-primary, #64b5f6);
+    background: transparent;
+    color: var(--color-primary, #64b5f6);
+    border-radius: 0.25rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+
+    &:hover {
+      background: var(--color-primary-dim, rgba(100, 181, 246, 0.1));
+    }
+  }
+}

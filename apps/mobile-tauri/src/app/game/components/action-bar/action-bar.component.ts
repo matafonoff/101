@@ -4,12 +4,14 @@ import {
   computed,
   inject,
 } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LocalGameStore } from '../../store/local-game.store';
 
 @Component({
   selector: 'app-action-bar',
   standalone: true,
+  imports: [TranslocoPipe],
   templateUrl: './action-bar.component.html',
   styleUrl: './action-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,27 +19,27 @@ import { LocalGameStore } from '../../store/local-game.store';
 export class ActionBarComponent {
   readonly #store = inject(LocalGameStore);
 
-  protected readonly _drawDisabled = computed<boolean>(() => {
+  /** Show Draw only when drawing is a legal option for the human this turn. */
+  protected readonly _drawVisible = computed<boolean>(() => {
     const game = this.#store.game();
-    if (game === null) {
-      return true;
-    }
-    if (this.#store.isLoading()) {
-      return true;
-    }
-    if (game.phase === 'roundFinished' || game.phase === 'gameFinished') {
-      return true;
-    }
-    return !this.#store.isYourTurn();
+    return (
+      game !== null &&
+      game.canDraw &&
+      this.#store.isYourTurn()
+    );
   });
 
-  protected readonly _endDisabled = computed<boolean>(() => {
+  /** Show End turn only when the human has already drawn and may pass. */
+  protected readonly _endVisible = computed<boolean>(() => {
     const game = this.#store.game();
-    if (game === null || this.#store.isLoading()) {
-      return true;
-    }
-    return !game.canEndTurn || !this.#store.isYourTurn();
+    return (
+      game !== null &&
+      game.canEndTurn &&
+      this.#store.isYourTurn()
+    );
   });
+
+  protected readonly _actionsDisabled = computed<boolean>(() => this.#store.isLoading());
 
   protected async _onDraw(): Promise<void> {
     await this.#store.drawCard();

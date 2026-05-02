@@ -2,11 +2,21 @@
   type="button"
   class="card"
   [class.card--red]="_isRed()"
+  [class.card--text]="_imgFailed()"
   [class.card--disabled]="disabled()"
   [class.card--selected]="selected()"
   [disabled]="disabled()"
   (click)="_onClick()"
 >
-  <span class="card__rank">{{ _rankLabel() }}</span>
-  <span class="card__suit">{{ _suitGlyph() }}</span>
+  @if (!_imgFailed()) {
+    <img
+      class="card__img"
+      [src]="_imgSrc()"
+      [alt]="_rankLabel() + ' of ' + card().suit"
+      (error)="_onImgError()"
+    />
+  } @else {
+    <span class="card__rank">{{ _rankLabel() }}</span>
+    <span class="card__suit">{{ _suitGlyph() }}</span>
+  }
 </button>

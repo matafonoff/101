@@ -10,6 +10,14 @@ pub struct CardDto {
     pub rank: String,
 }
 
+/// Seat hand revealed when a round ends (`phase == roundFinished`).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerRevealedHandDto {
+    pub player_id: String,
+    pub cards: Vec<CardDto>,
+}
+
 /// One row in the seat list. Hand contents are never exposed here — only the
 /// hand size — so the UI can render opponents without seeing their cards.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -22,6 +30,9 @@ pub struct PlayerViewDto {
     pub hand_size: usize,
     pub total_score: i32,
     pub bot_difficulty: Option<String>,
+    pub avatar_url: Option<String>,
+    /// Between-round acknowledgement (`phase == roundFinished`).
+    pub ready_for_next_round: bool,
 }
 
 /// Snapshot returned by every Tauri command. Carries the human's own hand
@@ -38,10 +49,15 @@ pub struct LocalGameViewDto {
     pub phase: String,
     pub your_hand: Vec<CardDto>,
     pub can_end_turn: bool,
+    pub can_draw: bool,
     pub round_number: u32,
     pub last_events: Vec<GameEventDto>,
     pub round_winner_id: Option<String>,
     pub game_winner_id: Option<String>,
+    /// Bottom → top discard order (same as engine `discard_pile`).
+    pub discard_stack: Vec<CardDto>,
+    /// Present only in `roundFinished`: snapshot before scoring destroyed hands.
+    pub revealed_hands_at_round_end: Option<Vec<PlayerRevealedHandDto>>,
 }
 
 /// Sanitised event variants. `CardsDrawn` only carries actual card payloads
@@ -83,6 +99,9 @@ pub enum GameEventDto {
         winner_id: String,
         round_id: String,
     },
+    RoundHandsSnapshot {
+        seats: Vec<PlayerRevealedHandDto>,
+    },
     ScoreApplied {
         player_id: String,
         delta: i32,
@@ -94,6 +113,26 @@ pub enum GameEventDto {
     GameFinished {
         winner_id: String,
     },
+    PlayerKickedAfk {
+        player_id: String,
+    },
+}
+
+/// AFK / turn timer snapshot for the UI (emitted ~500ms).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnStatusDto {
+    pub current_player_id: String,
+    pub elapsed_ms: u64,
+    pub warn_after_ms: u64,
+    pub kick_after_ms: u64,
+    pub remaining_until_kick_ms: u64,
+    pub level: String,
+    pub bot: bool,
+    /// True only when Stay may be pressed (warning level, not yet used this turn).
+    pub can_stay: bool,
+    /// Localized hint when the human must act or be kicked (Russian).
+    pub afk_hint_ru: Option<String>,
 }
 
 /// Request payload for `create_local_game`. The UI sends either:
@@ -250,6 +289,8 @@ mod tests {
             hand_size: 4,
             total_score: 12,
             bot_difficulty: None,
+            avatar_url: None,
+            ready_for_next_round: false,
         };
         let json = serde_json::to_string(&p).unwrap();
         assert!(json.contains("\"displayName\":\"Alice\""));

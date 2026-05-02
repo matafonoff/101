@@ -1,0 +1,205 @@
+{
+  "app": {
+    "title": "Jeu 101",
+    "lang": {
+      "switch": "Langue"
+    },
+    "boot": {
+      "checkingServer": "Recherche du serveur en ligne…"
+    },
+    "mode": {
+      "local": "Local",
+      "online": "En ligne"
+    }
+  },
+  "online": {
+    "connect": {
+      "title": "Connexion en ligne",
+      "retry": "Réessayer",
+      "connecting": "Connexion au serveur…",
+      "disconnect": "Se déconnecter",
+      "guestTitle": "Connexion invité",
+      "displayNameLabel": "Nom affiché (facultatif)",
+      "displayNamePlaceholder": "Joueur",
+      "playAsGuest": "Jouer en invité",
+      "signingIn": "Connexion…",
+      "localPlayIntro": "Aucune connexion au serveur requise — lancez une partie locale contre des bots ci-dessous."
+    },
+    "status": {
+      "disconnected": "Déconnecté",
+      "connecting": "Connexion",
+      "simulated-connected": "Démo hors ligne",
+      "connected": "Connecté",
+      "reconnecting": "Reconnexion",
+      "failed": "Échec de la connexion"
+    },
+    "reconnectAttempt": "(tentative {{attempt}})",
+    "errors": {
+      "browserUnsupported": "Le jeu en ligne nécessite l’application de bureau (Tauri). Cette préversion dans le navigateur ne peut pas se connecter au serveur de jeu."
+    },
+    "tabs": {
+      "connection": "Connexion",
+      "lobby": "Salon",
+      "room": "Salle",
+      "friends": "Amis"
+    },
+    "offline": {
+      "moreInOnline": "Mode démo hors ligne : en ligne, vous verrez plus de salles, de joueurs réels et d'activité sociale."
+    },
+    "lobby": {
+      "title": "Salon",
+      "refreshRooms": "Actualiser les salles",
+      "createRoom": "Créer une salle",
+      "cancel": "Annuler",
+      "newRoom": "Nouvelle salle",
+      "maxPlayers": "Joueurs max. (2–6)",
+      "publicRoom": "Salle publique",
+      "password": "Mot de passe",
+      "create": "Créer",
+      "creating": "Création…",
+      "join": "Rejoindre",
+      "emptyPublic": "Aucune salle publique. Créez-en une !",
+      "selectSeat": "Choisir une place",
+      "selectSeatPrompt": "Choisissez une place libre : {{seats}}",
+      "invalidSeatSelection": "Veuillez choisir l'une des places libres."
+    },
+    "room": {
+      "title": "Salle : {{roomId}}",
+      "leave": "Quitter",
+      "seats": "Places",
+      "host": "Hôte",
+      "youAreHost": "Vous êtes l'hôte",
+      "startGame": "Lancer la partie",
+      "needPlayersToStart": "Au moins deux joueurs doivent occuper une place pour commencer.",
+      "drawCard": "Piocher",
+      "endTurn": "Fin du tour",
+      "notInRoom": "Vous n'êtes dans aucune salle.",
+      "ready": "Prêt",
+      "notReady": "Pas prêt",
+      "setReady": "Je suis prêt !",
+      "readyCountdown": "La partie commence dans {{sec}}s",
+      "status": {
+        "1": "En attente",
+        "2": "En jeu",
+        "3": "Terminée",
+        "4": "Vérification de disponibilité"
+      }
+    },
+    "friends": {
+      "title": "Amis",
+      "searchPlaceholder": "Rechercher des joueurs…",
+      "search": "Rechercher",
+      "addFriend": "Ajouter en ami",
+      "incomingRequests": "Demandes reçues",
+      "accept": "Accepter",
+      "reject": "Refuser",
+      "friendsListHeading": "Amis",
+      "refresh": "Actualiser",
+      "empty": "Pas encore d'amis."
+    }
+  },
+  "start": {
+    "title": "Nouvelle partie locale",
+    "opponents": "Adversaires",
+    "bot": "Bot {{index}}",
+    "removeBotAria": "Retirer le bot {{index}}",
+    "addBot": "+ Ajouter un bot",
+    "starting": "Démarrage…",
+    "start": "Commencer"
+  },
+  "difficulty": {
+    "dummy": "Facile",
+    "intermediate": "Moyen",
+    "pro": "Difficile"
+  },
+  "suit": {
+    "clubs": "trèfle",
+    "diamonds": "carreau",
+    "hearts": "cœur",
+    "spades": "pique"
+  },
+  "phase": {
+    "normal": "Normal",
+    "mustCoverOwnEight": "Couvrir son 8",
+    "chooseSuit": "Choisir la couleur",
+    "roundFinished": "Manche terminée",
+    "gameFinished": "Partie terminée"
+  },
+  "game": {
+    "round": "Manche {{n}}",
+    "turn": "Tour : {{name}}",
+    "discard": "Défausse :",
+    "declared": "couleur annoncée : {{suit}}",
+    "working": "Traitement…",
+    "dismissErrorAria": "Fermer l’erreur",
+    "dismiss": "Fermer"
+  },
+  "direction": {
+    "clockwise": "sens horaire",
+    "counterClockwise": "sens antihoraire"
+  },
+  "actionBar": {
+    "draw": "Piocher",
+    "endTurn": "Fin du tour"
+  },
+  "hand": {
+    "empty": "Aucune carte."
+  },
+  "suitPicker": {
+    "aria": "Choisir la couleur",
+    "title": "Choisir la couleur",
+    "cancel": "Annuler"
+  },
+  "playerStrip": {
+    "you": "vous",
+    "bot": "bot · {{difficulty}}",
+    "cards": "cartes : {{count}}",
+    "score": "score : {{total}}",
+    "out": "éliminé",
+    "turn": "tour"
+  },
+  "waitingFor": {
+    "yourTurn": "À vous !",
+    "waiting": "En attente de {{name}}",
+    "stay": "Rester"
+  },
+  "roundResult": {
+    "gameFinishedTitle": "Partie terminée",
+    "roundFinishedTitle": "Manche terminée",
+    "winner": "Gagnant : {{name}}",
+    "handsTitle": "Mains en fin de manche",
+    "newGame": "Nouvelle partie",
+    "ready": "Prêt",
+    "waitingConfirm": "En attente de la confirmation de tous…",
+    "continuing": "Suite…",
+    "spectatingConfirm": "En attente des confirmations (vous regardez).",
+    "scoreTotal": "(total {{total}})"
+  },
+  "eventFeed": {
+    "title": "Derniers événements",
+    "empty": "Pas encore d’événements.",
+    "roundStarted": "Manche commencée · donneur {{dealer}} · dessus {{card}}",
+    "cardPlayed": "{{player}} joue {{card}}{{declaredPart}}",
+    "declaredPart": " (annoncé {{suit}})",
+    "cardsDrawnOne": "{{player}} pioche 1 carte",
+    "cardsDrawnMany": "{{player}} pioche {{count}} cartes",
+    "deckShuffled": "Pioche mélangée",
+    "turnSkipped": "{{player}} passe",
+    "suitDeclared": "{{player}} annonce {{suit}}",
+    "directionClockwise": "Sens · horaire",
+    "directionCounterClockwise": "Sens · antihoraire",
+    "turnChanged": "Tour → {{player}}",
+    "roundFinished": "Manche remportée par {{player}}",
+    "roundHandsSnapshot": "Instantané des mains ({{count}} places)",
+    "scoreApplied": "{{player}} {{sign}}{{delta}} (total {{total}})",
+    "playerEliminated": "{{player}} éliminé",
+    "playerKickedAfk": "{{player}} exclu pour inactivité",
+    "gameFinished": "Partie remportée par {{player}}"
+  },
+  "discardFan": {
+    "peekAria": "Afficher les cartes sous le dessus de la défausse",
+    "pileAria": "Défausse",
+    "closeAria": "Fermer",
+    "collapseHint": "Appuyez sur la carte du dessus ou ici pour fermer"
+  }
+}

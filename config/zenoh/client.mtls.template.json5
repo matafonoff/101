@@ -1,0 +1,25 @@
+{
+  // Mutual TLS (mTLS) client configuration.
+  // Corresponds to SecureTransportMode::MutualTls.
+  // Copy to config/zenoh/client.mtls.json5 and fill in paths (do not commit).
+  connect: {
+    endpoints: [
+      "tls/REPLACE_WITH_SERVER_HOST:7447"
+    ]
+  },
+  transport: {
+    link: {
+      tls: {
+        root_ca_certificate: ".dev-certs/ca-cert.pem",
+        // Client certificate and key issued from the server CA.
+        client_certificate: ".dev-certs/client-cert.pem",
+        client_private_key: ".dev-certs/client-key.pem"
+      }
+    }
+  },
+  scouting: {
+    multicast: {
+      enabled: false
+    }
+  }
+}

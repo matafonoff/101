@@ -1,0 +1,11 @@
+@if (url()) {
+  <img class="avatar avatar--img" [src]="url()!" [alt]="name()" />
+} @else {
+  <span
+    class="avatar avatar--initials"
+    [style.background-color]="_color()"
+    [attr.aria-label]="name()"
+  >
+    {{ _initials() }}
+  </span>
+}

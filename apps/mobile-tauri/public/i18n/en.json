@@ -1,0 +1,205 @@
+{
+  "app": {
+    "title": "Game 101",
+    "lang": {
+      "switch": "Language"
+    },
+    "boot": {
+      "checkingServer": "Looking for the online server…"
+    },
+    "mode": {
+      "local": "Local",
+      "online": "Online"
+    }
+  },
+  "online": {
+    "connect": {
+      "title": "Online connection",
+      "retry": "Try again",
+      "connecting": "Connecting to server…",
+      "disconnect": "Disconnect",
+      "guestTitle": "Guest login",
+      "displayNameLabel": "Display name (optional)",
+      "displayNamePlaceholder": "Player",
+      "playAsGuest": "Play as guest",
+      "signingIn": "Signing in…",
+      "localPlayIntro": "No server connection needed — start a local game against bots below."
+    },
+    "status": {
+      "disconnected": "Disconnected",
+      "connecting": "Connecting",
+      "simulated-connected": "Offline demo",
+      "connected": "Connected",
+      "reconnecting": "Reconnecting",
+      "failed": "Connection failed"
+    },
+    "reconnectAttempt": "(attempt {{attempt}})",
+    "errors": {
+      "browserUnsupported": "Online play needs the desktop app (Tauri). This browser preview cannot connect to the game server."
+    },
+    "tabs": {
+      "connection": "Connection",
+      "lobby": "Lobby",
+      "room": "Room",
+      "friends": "Friends"
+    },
+    "offline": {
+      "moreInOnline": "Offline demo mode: in online mode you will see more rooms, live players, and social activity."
+    },
+    "lobby": {
+      "title": "Lobby",
+      "refreshRooms": "Refresh rooms",
+      "createRoom": "Create room",
+      "cancel": "Cancel",
+      "newRoom": "New room",
+      "maxPlayers": "Max players (2–6)",
+      "publicRoom": "Public room",
+      "password": "Password",
+      "create": "Create",
+      "creating": "Creating…",
+      "join": "Join",
+      "emptyPublic": "No public rooms. Create one!",
+      "selectSeat": "Select a seat",
+      "selectSeatPrompt": "Choose a free seat: {{seats}}",
+      "invalidSeatSelection": "Please choose one of the free seats."
+    },
+    "room": {
+      "title": "Room: {{roomId}}",
+      "leave": "Leave",
+      "seats": "Seats",
+      "host": "Host",
+      "youAreHost": "You are host",
+      "startGame": "Start game",
+      "needPlayersToStart": "At least two players must take a seat before you can start.",
+      "drawCard": "Draw card",
+      "endTurn": "End turn",
+      "notInRoom": "Not in any room.",
+      "ready": "Ready",
+      "notReady": "Not ready",
+      "setReady": "I'm ready!",
+      "readyCountdown": "Game starts in {{sec}}s",
+      "status": {
+        "1": "Waiting",
+        "2": "In game",
+        "3": "Finished",
+        "4": "Ready check"
+      }
+    },
+    "friends": {
+      "title": "Friends",
+      "searchPlaceholder": "Search users…",
+      "search": "Search",
+      "addFriend": "Add friend",
+      "incomingRequests": "Incoming requests",
+      "accept": "Accept",
+      "reject": "Reject",
+      "friendsListHeading": "Friends",
+      "refresh": "Refresh",
+      "empty": "No friends yet."
+    }
+  },
+  "start": {
+    "title": "New local game",
+    "opponents": "Opponents",
+    "bot": "Bot {{index}}",
+    "removeBotAria": "Remove bot {{index}}",
+    "addBot": "+ Add bot",
+    "starting": "Starting...",
+    "start": "Start"
+  },
+  "difficulty": {
+    "dummy": "Easy",
+    "intermediate": "Medium",
+    "pro": "Hard"
+  },
+  "suit": {
+    "clubs": "clubs",
+    "diamonds": "diamonds",
+    "hearts": "hearts",
+    "spades": "spades"
+  },
+  "phase": {
+    "normal": "Normal",
+    "mustCoverOwnEight": "Must cover own 8",
+    "chooseSuit": "Choose suit",
+    "roundFinished": "Round finished",
+    "gameFinished": "Game finished"
+  },
+  "game": {
+    "round": "Round {{n}}",
+    "turn": "Turn: {{name}}",
+    "discard": "Discard:",
+    "declared": "declared: {{suit}}",
+    "working": "Working...",
+    "dismissErrorAria": "Dismiss error",
+    "dismiss": "Dismiss"
+  },
+  "direction": {
+    "clockwise": "cw",
+    "counterClockwise": "ccw"
+  },
+  "actionBar": {
+    "draw": "Draw",
+    "endTurn": "End turn"
+  },
+  "hand": {
+    "empty": "No cards."
+  },
+  "suitPicker": {
+    "aria": "Choose suit",
+    "title": "Choose suit",
+    "cancel": "Cancel"
+  },
+  "playerStrip": {
+    "you": "you",
+    "bot": "bot · {{difficulty}}",
+    "cards": "cards: {{count}}",
+    "score": "score: {{total}}",
+    "out": "out",
+    "turn": "turn"
+  },
+  "waitingFor": {
+    "yourTurn": "Your turn!",
+    "waiting": "Waiting for {{name}}",
+    "stay": "Stay"
+  },
+  "roundResult": {
+    "gameFinishedTitle": "Game finished",
+    "roundFinishedTitle": "Round finished",
+    "winner": "Winner: {{name}}",
+    "handsTitle": "Hands at end of round",
+    "newGame": "New game",
+    "ready": "Ready",
+    "waitingConfirm": "Waiting for everyone to confirm…",
+    "continuing": "Continuing…",
+    "spectatingConfirm": "Waiting for confirmations (you are spectating).",
+    "scoreTotal": "(total {{total}})"
+  },
+  "eventFeed": {
+    "title": "Last events",
+    "empty": "No events yet.",
+    "roundStarted": "Round started · dealer {{dealer}} · top {{card}}",
+    "cardPlayed": "{{player}} played {{card}}{{declaredPart}}",
+    "declaredPart": " (declared {{suit}})",
+    "cardsDrawnOne": "{{player}} drew 1 card",
+    "cardsDrawnMany": "{{player}} drew {{count}} cards",
+    "deckShuffled": "Deck reshuffled",
+    "turnSkipped": "{{player}} skipped",
+    "suitDeclared": "{{player}} declared {{suit}}",
+    "directionClockwise": "Direction · clockwise",
+    "directionCounterClockwise": "Direction · counter-clockwise",
+    "turnChanged": "Turn → {{player}}",
+    "roundFinished": "Round won by {{player}}",
+    "roundHandsSnapshot": "Hands snapshot ({{count}} seats)",
+    "scoreApplied": "{{player}} {{sign}}{{delta}} (total {{total}})",
+    "playerEliminated": "{{player}} eliminated",
+    "playerKickedAfk": "{{player}} timed out (AFK)",
+    "gameFinished": "Game won by {{player}}"
+  },
+  "discardFan": {
+    "peekAria": "Show cards under the top discard",
+    "pileAria": "Discard pile",
+    "closeAria": "Close",
+    "collapseHint": "Tap top card or here to close"
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "app": {
+    "title": "Игра 101",
+    "lang": {
+      "switch": "Язык"
+    },
+    "boot": {
+      "checkingServer": "Проверяем доступность онлайн-сервера…"
+    },
+    "mode": {
+      "local": "Локально",
+      "online": "Онлайн"
+    }
+  },
+  "online": {
+    "connect": {
+      "title": "Подключение к серверу",
+      "retry": "Повторить подключение",
+      "connecting": "Подключение к серверу…",
+      "disconnect": "Отключиться",
+      "guestTitle": "Вход гостя",
+      "displayNameLabel": "Отображаемое имя (необязательно)",
+      "displayNamePlaceholder": "Игрок",
+      "playAsGuest": "Играть как гость",
+      "signingIn": "Вход…",
+      "localPlayIntro": "Подключение к серверу не обязательно — ниже можно начать локальную игру против ботов."
+    },
+    "status": {
+      "disconnected": "Нет подключения",
+      "connecting": "Подключение",
+      "simulated-connected": "Офлайн-демо",
+      "connected": "Подключено",
+      "reconnecting": "Переподключение",
+      "failed": "Ошибка подключения"
+    },
+    "reconnectAttempt": "(попытка {{attempt}})",
+    "errors": {
+      "browserUnsupported": "Онлайн доступен только в настольном приложении (Tauri). В браузерной сборке подключение к игровому серверу недоступно."
+    },
+    "tabs": {
+      "connection": "Подключение",
+      "lobby": "Лобби",
+      "room": "Комната",
+      "friends": "Друзья"
+    },
+    "offline": {
+      "moreInOnline": "Офлайн-демо: в онлайн-режиме будет больше комнат, живых игроков и социальных активностей."
+    },
+    "lobby": {
+      "title": "Лобби",
+      "refreshRooms": "Обновить список комнат",
+      "createRoom": "Создать комнату",
+      "cancel": "Отмена",
+      "newRoom": "Новая комната",
+      "maxPlayers": "Макс. игроков (2–6)",
+      "publicRoom": "Публичная комната",
+      "password": "Пароль",
+      "create": "Создать",
+      "creating": "Создание…",
+      "join": "Войти",
+      "emptyPublic": "Нет публичных комнат. Создайте первую!",
+      "selectSeat": "Выберите место",
+      "selectSeatPrompt": "Выберите свободное место: {{seats}}",
+      "invalidSeatSelection": "Выберите одно из свободных мест."
+    },
+    "room": {
+      "title": "Комната: {{roomId}}",
+      "leave": "Выйти",
+      "seats": "Места",
+      "host": "Хост",
+      "youAreHost": "Вы хост",
+      "startGame": "Начать игру",
+      "needPlayersToStart": "Чтобы начать, за столом должно быть не меньше двух игроков.",
+      "drawCard": "Взять карту",
+      "endTurn": "Завершить ход",
+      "notInRoom": "Вы не в комнате.",
+      "ready": "Готов",
+      "notReady": "Не готов",
+      "setReady": "Я готов!",
+      "readyCountdown": "Игра начнётся через {{sec}}с",
+      "status": {
+        "1": "Ожидание",
+        "2": "В игре",
+        "3": "Завершена",
+        "4": "Проверка готовности"
+      }
+    },
+    "friends": {
+      "title": "Друзья",
+      "searchPlaceholder": "Поиск пользователей…",
+      "search": "Найти",
+      "addFriend": "Добавить в друзья",
+      "incomingRequests": "Входящие заявки",
+      "accept": "Принять",
+      "reject": "Отклонить",
+      "friendsListHeading": "Друзья",
+      "refresh": "Обновить",
+      "empty": "Пока нет друзей."
+    }
+  },
+  "start": {
+    "title": "Новая локальная игра",
+    "opponents": "Противники",
+    "bot": "Бот {{index}}",
+    "removeBotAria": "Убрать бота {{index}}",
+    "addBot": "+ Добавить бота",
+    "starting": "Запуск…",
+    "start": "Начать"
+  },
+  "difficulty": {
+    "dummy": "Лёгкий",
+    "intermediate": "Средний",
+    "pro": "Сложный"
+  },
+  "suit": {
+    "clubs": "трефы",
+    "diamonds": "бубны",
+    "hearts": "черви",
+    "spades": "пики"
+  },
+  "phase": {
+    "normal": "Обычный ход",
+    "mustCoverOwnEight": "Нужно покрыть свою восьмёрку",
+    "chooseSuit": "Выбор масти",
+    "roundFinished": "Раунд окончён",
+    "gameFinished": "Игра окончена"
+  },
+  "game": {
+    "round": "Раунд {{n}}",
+    "turn": "Ход: {{name}}",
+    "discard": "Сброс:",
+    "declared": "заявлена масть: {{suit}}",
+    "working": "Обработка…",
+    "dismissErrorAria": "Закрыть сообщение об ошибке",
+    "dismiss": "Закрыть"
+  },
+  "direction": {
+    "clockwise": "по час.",
+    "counterClockwise": "против час."
+  },
+  "actionBar": {
+    "draw": "Взять",
+    "endTurn": "Завершить ход"
+  },
+  "hand": {
+    "empty": "Нет карт."
+  },
+  "suitPicker": {
+    "aria": "Выбор масти",
+    "title": "Выберите масть",
+    "cancel": "Отмена"
+  },
+  "playerStrip": {
+    "you": "вы",
+    "bot": "бот · {{difficulty}}",
+    "cards": "карт: {{count}}",
+    "score": "очки: {{total}}",
+    "out": "выбыл",
+    "turn": "ход"
+  },
+  "waitingFor": {
+    "yourTurn": "Ваш ход!",
+    "waiting": "Ожидание: {{name}}",
+    "stay": "Я здесь"
+  },
+  "roundResult": {
+    "gameFinishedTitle": "Игра окончена",
+    "roundFinishedTitle": "Раунд окончён",
+    "winner": "Победитель: {{name}}",
+    "handsTitle": "Руки в конце раунда",
+    "newGame": "Новая игра",
+    "ready": "Готов",
+    "waitingConfirm": "Ожидаем подтверждения от всех…",
+    "continuing": "Продолжаем…",
+    "spectatingConfirm": "Ожидаем подтверждений (вы наблюдаете).",
+    "scoreTotal": "(всего {{total}})"
+  },
+  "eventFeed": {
+    "title": "Последние события",
+    "empty": "Пока нет событий.",
+    "roundStarted": "Раунд начался · сдающий {{dealer}} · верх {{card}}",
+    "cardPlayed": "{{player}} сыграл {{card}}{{declaredPart}}",
+    "declaredPart": " (заявлена масть {{suit}})",
+    "cardsDrawnOne": "{{player}} взял 1 карту",
+    "cardsDrawnMany": "{{player}} взял карт: {{count}}",
+    "deckShuffled": "Колода перетасована",
+    "turnSkipped": "{{player}} пропустил ход",
+    "suitDeclared": "{{player}} заявил масть {{suit}}",
+    "directionClockwise": "Направление · по часовой стрелке",
+    "directionCounterClockwise": "Направление · против часовой стрелки",
+    "turnChanged": "Ход → {{player}}",
+    "roundFinished": "Раунд выиграл {{player}}",
+    "roundHandsSnapshot": "Снимок рук ({{count}} мест)",
+    "scoreApplied": "{{player}} {{sign}}{{delta}} (всего {{total}})",
+    "playerEliminated": "{{player}} выбыл",
+    "playerKickedAfk": "{{player}} отключён за бездействие",
+    "gameFinished": "Игру выиграл {{player}}"
+  },
+  "discardFan": {
+    "peekAria": "Показать карты под верхней в сбросе",
+    "pileAria": "Сброс",
+    "closeAria": "Закрыть",
+    "collapseHint": "Нажмите на верхнюю карту или сюда, чтобы закрыть"
+  }
+}

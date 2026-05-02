@@ -1,0 +1,119 @@
+syntax = "proto3";
+package game101.game;
+
+import "game101/common.proto";
+
+// --- Commands (client -> server) ---
+
+message PlayCardCommand {
+  game101.common.UserId player_id = 1;
+  game101.common.CardId card_id = 2;
+  optional game101.common.Suit declared_suit = 3;
+}
+
+message DrawCardCommand {
+  game101.common.UserId player_id = 1;
+}
+
+message EndTurnCommand {
+  game101.common.UserId player_id = 1;
+}
+
+message GameCommandRequest {
+  game101.common.GameId game_id = 1;
+  // If non-zero, the server rejects the command with ERROR_CODE_CONFLICT when
+  // the room's current revision does not match. Use 0 to skip the check.
+  uint64 expected_revision = 2;
+
+  oneof command {
+    PlayCardCommand play_card = 10;
+    DrawCardCommand draw_card = 11;
+    EndTurnCommand end_turn = 12;
+  }
+}
+
+// --- Events (server -> client) ---
+
+// your_hand is populated only for the player receiving this event; others see an empty list.
+message RoundStartedEvent {
+  string round_id = 1;
+  game101.common.UserId dealer_id = 2;
+  game101.common.Card opening_card = 3;
+  repeated game101.common.Card your_hand = 4;
+}
+
+message CardPlayedEvent {
+  game101.common.UserId player_id = 1;
+  game101.common.Card card = 2;
+  optional game101.common.Suit declared_suit = 3;
+}
+
+// cards is populated only for the player who drew; observers see count only.
+message CardsDrawnEvent {
+  game101.common.UserId player_id = 1;
+  repeated game101.common.Card cards = 2;
+  uint32 count = 3;
+}
+
+// Deck was reshuffled from discards; no card contents exposed.
+message DeckShuffledEvent {}
+
+message TurnSkippedEvent {
+  game101.common.UserId player_id = 1;
+}
+
+message SuitDeclaredEvent {
+  game101.common.UserId player_id = 1;
+  game101.common.Suit suit = 2;
+}
+
+message DirectionChangedEvent {
+  bool clockwise = 1;
+}
+
+message TurnChangedEvent {
+  game101.common.UserId next_player_id = 1;
+}
+
+message RoundFinishedEvent {
+  game101.common.UserId winner_id = 1;
+  string round_id = 2;
+}
+
+message ScoreAppliedEvent {
+  game101.common.UserId player_id = 1;
+  int32 delta = 2;
+  int32 total = 3;
+}
+
+message PlayerEliminatedEvent {
+  game101.common.UserId player_id = 1;
+}
+
+message GameFinishedEvent {
+  game101.common.UserId winner_id = 1;
+  game101.common.GameId game_id = 2;
+}
+
+message GameEvent {
+  oneof event {
+    RoundStartedEvent round_started = 1;
+    CardPlayedEvent card_played = 2;
+    CardsDrawnEvent cards_drawn = 3;
+    DeckShuffledEvent deck_shuffled = 4;
+    TurnSkippedEvent turn_skipped = 5;
+    SuitDeclaredEvent suit_declared = 6;
+    DirectionChangedEvent direction_changed = 7;
+    TurnChangedEvent turn_changed = 8;
+    RoundFinishedEvent round_finished = 9;
+    ScoreAppliedEvent score_applied = 10;
+    PlayerEliminatedEvent player_eliminated = 11;
+    GameFinishedEvent game_finished = 12;
+  }
+}
+
+message GameEventBatch {
+  game101.common.GameId game_id = 1;
+  repeated GameEvent events = 2;
+  uint64 sequence = 3;
+}

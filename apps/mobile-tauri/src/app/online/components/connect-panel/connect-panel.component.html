@@ -1,0 +1,65 @@
+<section class="connect-panel">
+  <h2 class="connect-panel__title">{{ 'online.connect.title' | transloco }}</h2>
+
+  <!-- Status badge -->
+  <div class="connect-panel__status" [attr.data-status]="_conn.status()">
+    {{ ('online.status.' + _conn.status()) | transloco }}
+    @if (_conn.isReconnecting()) {
+      <span> {{ 'online.reconnectAttempt' | transloco: { attempt: _conn.reconnectAttempt() } }}</span>
+    }
+  </div>
+
+  @if (_conn.error()) {
+    <p class="connect-panel__error">{{ _connectionErrorText() }}</p>
+  }
+
+  <!-- Connection controls -->
+  @if (_conn.status() === 'connecting') {
+    <p class="connect-panel__hint">{{ 'online.connect.connecting' | transloco }}</p>
+  } @else if (_conn.status() === 'disconnected' || _conn.status() === 'failed') {
+    <div class="connect-panel__form">
+      <button type="button" (click)="_onConnect()">{{ 'online.connect.retry' | transloco }}</button>
+    </div>
+  }
+
+  <!-- Auth section (only when connected) -->
+  @if (_conn.isConnected()) {
+    <hr />
+    @if (_user.isAuthenticated()) {
+      <div class="connect-panel__profile">
+        <strong>{{ _user.profile()?.displayName }}</strong>
+        <span> (@{{ _user.profile()?.username }})</span>
+      </div>
+    } @else {
+      <div class="connect-panel__auth">
+        <h3>{{ 'online.connect.guestTitle' | transloco }}</h3>
+        @if (_user.error()) {
+          <p class="connect-panel__error">{{ _user.error() }}</p>
+        }
+        <label>
+          {{ 'online.connect.displayNameLabel' | transloco }}
+          <input
+            type="text"
+            [value]="_displayName()"
+            (input)="_onDisplayNameInput($event)"
+            [attr.placeholder]="'online.connect.displayNamePlaceholder' | transloco"
+          />
+        </label>
+        <button (click)="_onAuthGuest()" [disabled]="_user.isLoading()">
+          @if (_user.isLoading()) {
+            {{ 'online.connect.signingIn' | transloco }}
+          } @else {
+            {{ 'online.connect.playAsGuest' | transloco }}
+          }
+        </button>
+      </div>
+    }
+  }
+
+  @if (!_conn.isConnected()) {
+    <div class="connect-panel__local">
+      <p class="connect-panel__local-intro">{{ 'online.connect.localPlayIntro' | transloco }}</p>
+      <app-start-local-game />
+    </div>
+  }
+</section>

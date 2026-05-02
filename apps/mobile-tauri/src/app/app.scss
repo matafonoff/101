@@ -6,10 +6,63 @@
   padding: 2rem 1rem;
   font-family: system-ui, sans-serif;
 
+  &__boot {
+    margin: 0;
+    padding: 2rem 1rem;
+    font-size: 1rem;
+    opacity: 0.85;
+    text-align: center;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: min(100%, 52rem);
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem 1.5rem;
+    width: 100%;
+    max-width: min(100%, 52rem);
+  }
+
   &__title {
     margin: 0;
     font-size: 2rem;
     font-weight: 600;
+    text-align: center;
+  }
+
+  &__lang {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem 0.65rem;
+  }
+
+  &__lang-label {
+    font-size: 0.88rem;
+    opacity: 0.88;
+    white-space: nowrap;
+  }
+
+  &__lang-select {
+    min-width: 10.5rem;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.88rem;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 0.4rem;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    color: inherit;
   }
 
   &__button {

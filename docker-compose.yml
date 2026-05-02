@@ -1,0 +1,103 @@
+# Edge: Traefik terminates host ports and forwards to `game101-server` (HTTP health + TCP Zenoh).
+# Clients still use the same host URLs: tcp/127.0.0.1:${ZENOH_PORT:-7447}, http://127.0.0.1:${GAME101_HEALTH_HTTP_PORT:-8090}/health
+
+services:
+
+  # ── Traefik (reverse proxy / “ingress” for Compose) ───────────────────────────
+  traefik:
+    image: traefik:v3.3
+    restart: unless-stopped
+    command:
+      # File provider: avoids mounting the host Docker socket (Docker Desktop on macOS
+      # often has no /var/run/docker.sock; the engine uses ~/.docker/run/docker.sock).
+      - --providers.file.filename=/etc/traefik/dynamic/game101.dynamic.yml
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+      - --entrypoints.zenoh.address=:7447
+    ports:
+      - "${GAME101_HEALTH_HTTP_PORT:-8090}:80"
+      - "${ZENOH_PORT:-7447}:7447"
+    volumes:
+      - ./docker/traefik/game101.dynamic.yml:/etc/traefik/dynamic/game101.dynamic.yml:ro
+    depends_on:
+      game101-server:
+        condition: service_started
+
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB:-game101}
+      POSTGRES_USER:     ${POSTGRES_USER:-game101}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-game101}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-game101} -d ${POSTGRES_DB:-game101}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Redis ────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ── game101-server ────────────────────────────────────────────────────────────
+  # Builds from the workspace root Dockerfile.
+  # Override target for faster local builds:
+  #   GAME101_DOCKER_TARGET=runtime-dev docker compose up --build
+  # Default keeps a production-like release image.
+  # To use a pre-built image instead, replace `build: .` with `image: <tag>`.
+  game101-server:
+    build:
+      context: .
+      target: ${GAME101_DOCKER_TARGET:-runtime}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      # In-stack hostnames `postgres` / `redis` (Compose DNS). Override via .env if needed.
+      GAME101_POSTGRES_DSN: ${GAME101_POSTGRES_DSN:-postgres://${POSTGRES_USER:-game101}:${POSTGRES_PASSWORD:-game101}@postgres:5432/${POSTGRES_DB:-game101}}
+      GAME101_REDIS_DSN: ${GAME101_REDIS_DSN:-redis://redis:6379}
+
+      # HTTP probes inside the container (host maps GAME101_HEALTH_HTTP_PORT → 8090).
+      GAME101_HEALTH_HTTP_ADDR: 0.0.0.0:8090
+
+      # Optional tuning (defaults shown)
+      GAME101_NODE_ID:                          ${GAME101_NODE_ID:-server-1}
+      GAME101_STANDALONE_IF_REDIS_UNAVAILABLE:  ${GAME101_STANDALONE_IF_REDIS_UNAVAILABLE:-true}
+      GAME101_BOT_MIN_DELAY_MS:                 ${GAME101_BOT_MIN_DELAY_MS:-1000}
+      GAME101_BOT_MAX_DELAY_MS:                 ${GAME101_BOT_MAX_DELAY_MS:-3000}
+
+      # Logging (tracing filter)
+      RUST_LOG: ${RUST_LOG:-info}
+    expose:
+      - "7447"
+      - "8090"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://127.0.0.1:8090/health >/dev/null || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  postgres_data:
+  redis_data:

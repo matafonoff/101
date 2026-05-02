@@ -4,9 +4,11 @@ import {
   computed,
   inject,
 } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
-import type { GameEventModel } from '../../models';
+import type { CardModel, GameEventModel } from '../../models';
 import { LocalGameStore } from '../../store/local-game.store';
+import { CardComponent } from '../card/card.component';
 
 interface ScoreRow {
   readonly key: string;
@@ -15,9 +17,16 @@ interface ScoreRow {
   readonly total: number;
 }
 
+interface RevealedHandRow {
+  readonly playerId: string;
+  readonly displayName: string;
+  readonly cards: readonly CardModel[];
+}
+
 @Component({
   selector: 'app-round-result',
   standalone: true,
+  imports: [CardComponent, TranslocoPipe],
   templateUrl: './round-result.component.html',
   styleUrl: './round-result.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +35,11 @@ export class RoundResultComponent {
   readonly #store = inject(LocalGameStore);
 
   protected readonly _phase = computed<string | null>(() => this.#store.game()?.phase ?? null);
+
+  /** When true, you cannot continue the round — the app advances automatically. */
+  protected readonly _humanEliminated = computed<boolean>(() => this.#store.isHumanEliminated());
+
+  protected readonly _loading = computed<boolean>(() => this.#store.isLoading());
 
   /**
    * The display name to show in the panel. We deliberately read the
@@ -41,6 +55,30 @@ export class RoundResultComponent {
       return this.#store.roundWinner()?.displayName ?? null;
     }
     return null;
+  });
+
+  protected readonly _players = computed(() => this.#store.game()?.players ?? []);
+
+  /** Only active seats confirm the next round; eliminated players are omitted from this list. */
+  protected readonly _playersConfirmingRound = computed(() =>
+    this._players().filter((p) => p.status === 'active'),
+  );
+
+  protected readonly _canPressReady = computed<boolean>(() => this.#store.canConfirmNextRound());
+
+  protected readonly _revealedHands = computed<readonly RevealedHandRow[]>(() => {
+    const view = this.#store.game();
+    if (view === null || view.phase !== 'roundFinished' || view.revealedHandsAtRoundEnd === null) {
+      return [];
+    }
+    return view.revealedHandsAtRoundEnd.map((row) => {
+      const player = view.players.find((p) => p.id === row.playerId);
+      return {
+        playerId: row.playerId,
+        displayName: player?.displayName ?? row.playerId,
+        cards: row.cards,
+      };
+    });
   });
 
   protected readonly _scores = computed<readonly ScoreRow[]>(() => {
@@ -64,7 +102,7 @@ export class RoundResultComponent {
       }));
   });
 
-  protected async _onNextRound(): Promise<void> {
+  protected async _onReady(): Promise<void> {
     await this.#store.startNextRound();
   }
 

@@ -1,0 +1,205 @@
+{
+  "app": {
+    "title": "Spiel 101",
+    "lang": {
+      "switch": "Sprache"
+    },
+    "boot": {
+      "checkingServer": "Online-Server wird gesucht…"
+    },
+    "mode": {
+      "local": "Lokal",
+      "online": "Online"
+    }
+  },
+  "online": {
+    "connect": {
+      "title": "Online-Verbindung",
+      "retry": "Erneut verbinden",
+      "connecting": "Verbindung zum Server…",
+      "disconnect": "Trennen",
+      "guestTitle": "Gast-Anmeldung",
+      "displayNameLabel": "Anzeigename (optional)",
+      "displayNamePlaceholder": "Spieler",
+      "playAsGuest": "Als Gast spielen",
+      "signingIn": "Anmeldung…",
+      "localPlayIntro": "Keine Serververbindung nötig — starten Sie unten ein lokales Spiel gegen Bots."
+    },
+    "status": {
+      "disconnected": "Getrennt",
+      "connecting": "Verbinden",
+      "simulated-connected": "Offline-Demo",
+      "connected": "Verbunden",
+      "reconnecting": "Verbindung wird wiederhergestellt",
+      "failed": "Verbindung fehlgeschlagen"
+    },
+    "reconnectAttempt": "(Versuch {{attempt}})",
+    "errors": {
+      "browserUnsupported": "Online-Spielen ist nur in der Desktop-App (Tauri) möglich. Diese Browser-Vorschau kann keine Verbindung zum Spielserver herstellen."
+    },
+    "tabs": {
+      "connection": "Verbindung",
+      "lobby": "Lobby",
+      "room": "Raum",
+      "friends": "Freunde"
+    },
+    "offline": {
+      "moreInOnline": "Offline-Demo: Im Online-Modus sehen Sie mehr Räume, echte Spieler und mehr soziale Aktivität."
+    },
+    "lobby": {
+      "title": "Lobby",
+      "refreshRooms": "Räume aktualisieren",
+      "createRoom": "Raum erstellen",
+      "cancel": "Abbrechen",
+      "newRoom": "Neuer Raum",
+      "maxPlayers": "Max. Spieler (2–6)",
+      "publicRoom": "Öffentlicher Raum",
+      "password": "Passwort",
+      "create": "Erstellen",
+      "creating": "Wird erstellt…",
+      "join": "Beitreten",
+      "emptyPublic": "Keine öffentlichen Räume. Erstellen Sie einen!",
+      "selectSeat": "Sitzplatz wählen",
+      "selectSeatPrompt": "Wählen Sie einen freien Platz: {{seats}}",
+      "invalidSeatSelection": "Bitte wählen Sie einen der freien Plätze."
+    },
+    "room": {
+      "title": "Raum: {{roomId}}",
+      "leave": "Verlassen",
+      "seats": "Plätze",
+      "host": "Gastgeber",
+      "youAreHost": "Sie sind der Gastgeber",
+      "startGame": "Spiel starten",
+      "needPlayersToStart": "Zum Starten müssen mindestens zwei Spieler einen Platz einnehmen.",
+      "drawCard": "Karte ziehen",
+      "endTurn": "Zug beenden",
+      "notInRoom": "Sie sind in keinem Raum.",
+      "ready": "Bereit",
+      "notReady": "Nicht bereit",
+      "setReady": "Ich bin bereit!",
+      "readyCountdown": "Spiel startet in {{sec}}s",
+      "status": {
+        "1": "Wartet",
+        "2": "Im Spiel",
+        "3": "Beendet",
+        "4": "Bereitschaftsprüfung"
+      }
+    },
+    "friends": {
+      "title": "Freunde",
+      "searchPlaceholder": "Benutzer suchen…",
+      "search": "Suchen",
+      "addFriend": "Freund hinzufügen",
+      "incomingRequests": "Eingehende Anfragen",
+      "accept": "Annehmen",
+      "reject": "Ablehnen",
+      "friendsListHeading": "Freunde",
+      "refresh": "Aktualisieren",
+      "empty": "Noch keine Freunde."
+    }
+  },
+  "start": {
+    "title": "Neues lokales Spiel",
+    "opponents": "Gegner",
+    "bot": "Bot {{index}}",
+    "removeBotAria": "Bot {{index}} entfernen",
+    "addBot": "+ Bot hinzufügen",
+    "starting": "Starte…",
+    "start": "Start"
+  },
+  "difficulty": {
+    "dummy": "Leicht",
+    "intermediate": "Mittel",
+    "pro": "Schwer"
+  },
+  "suit": {
+    "clubs": "Kreuz",
+    "diamonds": "Karo",
+    "hearts": "Herz",
+    "spades": "Pik"
+  },
+  "phase": {
+    "normal": "Normal",
+    "mustCoverOwnEight": "Eigene 8 bedienen",
+    "chooseSuit": "Farbe wählen",
+    "roundFinished": "Runde beendet",
+    "gameFinished": "Spiel beendet"
+  },
+  "game": {
+    "round": "Runde {{n}}",
+    "turn": "Am Zug: {{name}}",
+    "discard": "Ablage:",
+    "declared": "angesagt: {{suit}}",
+    "working": "Bitte warten…",
+    "dismissErrorAria": "Fehler schließen",
+    "dismiss": "Schließen"
+  },
+  "direction": {
+    "clockwise": "im UZS",
+    "counterClockwise": "gegen UZS"
+  },
+  "actionBar": {
+    "draw": "Ziehen",
+    "endTurn": "Zug beenden"
+  },
+  "hand": {
+    "empty": "Keine Karten."
+  },
+  "suitPicker": {
+    "aria": "Farbe wählen",
+    "title": "Farbe wählen",
+    "cancel": "Abbrechen"
+  },
+  "playerStrip": {
+    "you": "du",
+    "bot": "Bot · {{difficulty}}",
+    "cards": "Karten: {{count}}",
+    "score": "Punkte: {{total}}",
+    "out": "raus",
+    "turn": "Zug"
+  },
+  "waitingFor": {
+    "yourTurn": "Du bist dran!",
+    "waiting": "Warte auf {{name}}",
+    "stay": "Bleibe aktiv"
+  },
+  "roundResult": {
+    "gameFinishedTitle": "Spiel beendet",
+    "roundFinishedTitle": "Runde beendet",
+    "winner": "Gewinner: {{name}}",
+    "handsTitle": "Blätter am Rundenende",
+    "newGame": "Neues Spiel",
+    "ready": "Bereit",
+    "waitingConfirm": "Warte auf Bestätigung aller…",
+    "continuing": "Weiter…",
+    "spectatingConfirm": "Warte auf Bestätigungen (du schaust zu).",
+    "scoreTotal": "(gesamt {{total}})"
+  },
+  "eventFeed": {
+    "title": "Letzte Ereignisse",
+    "empty": "Noch keine Ereignisse.",
+    "roundStarted": "Runde gestartet · Geber {{dealer}} · oben {{card}}",
+    "cardPlayed": "{{player}} legt {{card}}{{declaredPart}}",
+    "declaredPart": " (angesagt {{suit}})",
+    "cardsDrawnOne": "{{player}} zieht 1 Karte",
+    "cardsDrawnMany": "{{player}} zieht {{count}} Karten",
+    "deckShuffled": "Nachgemischt",
+    "turnSkipped": "{{player}} passt",
+    "suitDeclared": "{{player}} meldet {{suit}}",
+    "directionClockwise": "Richtung · im Uhrzeigersinn",
+    "directionCounterClockwise": "Richtung · gegen den Uhrzeigersinn",
+    "turnChanged": "Zug → {{player}}",
+    "roundFinished": "Runde gewonnen von {{player}}",
+    "roundHandsSnapshot": "Blätter-Snapshot ({{count}} Plätze)",
+    "scoreApplied": "{{player}} {{sign}}{{delta}} (gesamt {{total}})",
+    "playerEliminated": "{{player}} ausgeschieden",
+    "playerKickedAfk": "{{player}} wegen Inaktivität entfernt",
+    "gameFinished": "Spiel gewonnen von {{player}}"
+  },
+  "discardFan": {
+    "peekAria": "Karten unter der obersten Ablagekarte anzeigen",
+    "pileAria": "Ablagestapel",
+    "closeAria": "Schließen",
+    "collapseHint": "Obere Karte oder hier tippen zum Schließen"
+  }
+}

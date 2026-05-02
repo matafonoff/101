@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 game101-core = { path = "../game101-core" }
 thiserror = "1"
+rand = "0.8"
 
 [dev-dependencies]
-rand = "0.8"
 uuid = { version = "1", features = ["v4"] }

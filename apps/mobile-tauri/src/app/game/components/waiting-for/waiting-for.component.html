@@ -1,0 +1,32 @@
+@if (_visible()) {
+  <div class="waiting-for" role="status">
+    @if (_isOwnTurnAfk()) {
+      <span class="waiting-for__name waiting-for__name--you">{{ 'waitingFor.yourTurn' | transloco }}</span>
+    } @else if (_currentPlayer(); as player) {
+      <div class="waiting-for__player">
+        <app-avatar [name]="player.displayName" [url]="player.avatarUrl" />
+        <span class="waiting-for__name">{{ 'waitingFor.waiting' | transloco: { name: player.displayName } }}</span>
+      </div>
+    }
+
+    @if (_level() !== 'normal') {
+      <div class="waiting-for__progress-wrap">
+        <div
+          class="waiting-for__progress-bar"
+          [class.waiting-for__progress-bar--kick]="_level() === 'kick'"
+          [style.width.%]="_progressPct()"
+          role="progressbar"
+          [attr.aria-valuenow]="_progressPct()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        ></div>
+      </div>
+    }
+
+    @if (_canStay()) {
+      <button type="button" class="waiting-for__stay" (click)="_onStay()">
+        {{ 'waitingFor.stay' | transloco }}
+      </button>
+    }
+  </div>
+}

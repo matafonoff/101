@@ -1,0 +1,100 @@
+syntax = "proto3";
+package game101.envelope;
+
+import "game101/user.proto";
+import "game101/room.proto";
+import "game101/game.proto";
+import "game101/friend.proto";
+import "game101/error.proto";
+import "game101/device_key.proto";
+
+message HeartbeatRequest {
+  int64 client_time_ms = 1;
+}
+
+message HeartbeatResponse {
+  int64 server_time_ms = 1;
+}
+
+message ResumeSessionRequest {
+  string previous_session_id = 1;
+}
+
+message ResumeSessionResponse {
+  string session_id = 1;
+  bool resumed = 2;
+}
+
+message ClientEnvelope {
+  string request_id = 1;
+  string session_id = 2;
+  // sequence is monotonically increasing per session; used for replay protection.
+  uint64 sequence = 3;
+  int64 client_time_ms = 4;
+  // key_id identifies which device signing key produced the outer SignedClientEnvelope.
+  string key_id = 5;
+
+  oneof payload {
+    game101.user.AuthRequest auth = 10;
+    game101.room.CreateRoomRequest create_room = 20;
+    game101.room.ListPublicRoomsRequest list_public_rooms = 21;
+    game101.room.JoinRoomRequest join_room = 22;
+    game101.room.LeaveRoomRequest leave_room = 23;
+    game101.room.SubscribeRoomRequest subscribe_room = 24;
+    game101.room.StartRoomGameRequest start_room_game = 25;
+    game101.room.SetReadyRequest set_ready = 26;
+    game101.room.ConfirmNextRoundRequest confirm_next_round = 27;
+    game101.game.GameCommandRequest game_command = 30;
+    game101.user.SearchUsersRequest search_users = 40;
+    game101.friend.SendFriendRequest send_friend_request = 41;
+    game101.friend.RespondFriendRequest respond_friend_request = 42;
+    game101.friend.GetFriendsRequest get_friends = 43;
+    // Device key lifecycle
+    game101.device_key.RegisterDeviceKeyRequest register_device_key = 44;
+    game101.device_key.RotateDeviceKeyRequest rotate_device_key = 45;
+    game101.device_key.RevokeDeviceKeyRequest revoke_device_key = 46;
+    HeartbeatRequest heartbeat = 90;
+    ResumeSessionRequest resume_session = 91;
+  }
+}
+
+message ServerEnvelope {
+  string request_id = 1;
+  string session_id = 2;
+  // sequence is monotonically increasing per session; used for replay protection.
+  uint64 sequence = 3;
+  int64 server_time_ms = 4;
+  // key_id identifies which server signing key produced the outer SignedServerEnvelope.
+  string key_id = 5;
+
+  oneof payload {
+    game101.user.AuthResponse auth = 10;
+    game101.room.RoomSnapshot room_snapshot = 20;
+    game101.room.ListPublicRoomsResponse list_public_rooms = 21;
+    game101.room.RoomEvent room_event = 22;
+    game101.game.GameEventBatch game_events = 30;
+    game101.user.SearchUsersResponse search_users = 40;
+    game101.friend.FriendListResponse friend_list = 41;
+    // Device key lifecycle responses
+    game101.device_key.RegisterDeviceKeyResponse register_device_key = 44;
+    game101.device_key.RotateDeviceKeyResponse rotate_device_key = 45;
+    game101.device_key.RevokeDeviceKeyResponse revoke_device_key = 46;
+    HeartbeatResponse heartbeat = 90;
+    ResumeSessionResponse resume_session = 91;
+    game101.error.ErrorResponse error = 100;
+  }
+}
+
+// SignedClientEnvelope is the actual wire message sent from client to server.
+// The signature covers the serialized ClientEnvelope bytes, not this wrapper.
+message SignedClientEnvelope {
+  ClientEnvelope envelope = 1;
+  game101.device_key.Signature signature = 2;
+}
+
+// SignedServerEnvelope is the actual wire message sent from server to client.
+// The signature covers the serialized ServerEnvelope bytes, not this wrapper.
+message SignedServerEnvelope {
+  ServerEnvelope envelope = 1;
+  game101.device_key.Signature signature = 2;
+}

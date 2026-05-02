@@ -2,16 +2,18 @@
   <section class="game-table">
     <header class="game-table__header">
       <div class="game-table__meta">
-        <span class="game-table__round">Round {{ game.roundNumber }}</span>
-        <span class="game-table__phase">{{ _phaseLabel() }}</span>
+        <span class="game-table__round">{{ 'game.round' | transloco: { n: game.roundNumber } }}</span>
+        <span class="game-table__phase">{{ _phaseKey(game.phase) | transloco }}</span>
         @if (_direction(); as dir) {
-          <span class="game-table__direction">{{ dir === 'clockwise' ? 'cw' : 'ccw' }}</span>
+          <span class="game-table__direction">{{ _directionKey(dir) | transloco }}</span>
         }
       </div>
       @if (_currentPlayer(); as cur) {
-        <div class="game-table__current">Turn: {{ cur.displayName }}</div>
+        <div class="game-table__current">{{ 'game.turn' | transloco: { name: cur.displayName } }}</div>
       }
     </header>
+
+    <app-waiting-for />
 
     <app-player-strip
       [players]="game.players"
@@ -20,10 +22,10 @@
     />
 
     <div class="game-table__discard">
-      <span class="game-table__discard-label">Top:</span>
-      <app-card [card]="game.topDiscard" [disabled]="true" />
+      <span class="game-table__discard-label">{{ 'game.discard' | transloco }}</span>
+      <app-discard-fan [stack]="game.discardStack" />
       @if (game.declaredSuit; as suit) {
-        <span class="game-table__declared">declared: {{ suit }}</span>
+        <span class="game-table__declared">{{ 'game.declared' | transloco: { suit: _suitLabel(suit) } }}</span>
       }
     </div>
 
@@ -36,7 +38,7 @@
     <app-event-feed [events]="game.lastEvents" [players]="game.players" />
 
     @if (_isLoading()) {
-      <p class="game-table__loading" aria-live="polite">Working...</p>
+      <p class="game-table__loading" aria-live="polite">{{ 'game.working' | transloco }}</p>
     }
 
     @if (_error(); as message) {
@@ -46,9 +48,9 @@
           type="button"
           class="game-table__error-dismiss"
           (click)="_onDismissError()"
-          aria-label="Dismiss error"
+          [attr.aria-label]="'game.dismissErrorAria' | transloco"
         >
-          Dismiss
+          {{ 'game.dismiss' | transloco }}
         </button>
       </div>
     }

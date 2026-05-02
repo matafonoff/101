@@ -1,0 +1,205 @@
+{
+  "app": {
+    "title": "Oyun 101",
+    "lang": {
+      "switch": "Dil"
+    },
+    "boot": {
+      "checkingServer": "Çevrimiçi sunucu aranıyor…"
+    },
+    "mode": {
+      "local": "Yerel",
+      "online": "Çevrimiçi"
+    }
+  },
+  "online": {
+    "connect": {
+      "title": "Çevrimiçi bağlantı",
+      "retry": "Yeniden dene",
+      "connecting": "Sunucuya bağlanılıyor…",
+      "disconnect": "Bağlantıyı kes",
+      "guestTitle": "Misafir girişi",
+      "displayNameLabel": "Görünen ad (isteğe bağlı)",
+      "displayNamePlaceholder": "Oyuncu",
+      "playAsGuest": "Misafir olarak oyna",
+      "signingIn": "Giriş yapılıyor…",
+      "localPlayIntro": "Sunucu bağlantısı gerekmez — aşağıda botlara karşı yerel bir oyun başlatabilirsiniz."
+    },
+    "status": {
+      "disconnected": "Bağlı değil",
+      "connecting": "Bağlanıyor",
+      "simulated-connected": "Çevrimdışı demo",
+      "connected": "Bağlandı",
+      "reconnecting": "Yeniden bağlanıyor",
+      "failed": "Bağlantı başarısız"
+    },
+    "reconnectAttempt": "(deneme {{attempt}})",
+    "errors": {
+      "browserUnsupported": "Çevrimiçi oynamak için masaüstü uygulaması (Tauri) gerekir. Bu tarayıcı önizlemesi oyun sunucusuna bağlanamaz."
+    },
+    "tabs": {
+      "connection": "Bağlantı",
+      "lobby": "Lobi",
+      "room": "Oda",
+      "friends": "Arkadaşlar"
+    },
+    "offline": {
+      "moreInOnline": "Çevrimdışı demo modu: çevrimiçi modda daha fazla oda, gerçek oyuncular ve sosyal etkinlik görürsünüz."
+    },
+    "lobby": {
+      "title": "Lobi",
+      "refreshRooms": "Odaları yenile",
+      "createRoom": "Oda oluştur",
+      "cancel": "İptal",
+      "newRoom": "Yeni oda",
+      "maxPlayers": "En fazla oyuncu (2–6)",
+      "publicRoom": "Herkese açık oda",
+      "password": "Parola",
+      "create": "Oluştur",
+      "creating": "Oluşturuluyor…",
+      "join": "Katıl",
+      "emptyPublic": "Herkese açık oda yok. Bir tane oluşturun!",
+      "selectSeat": "Koltuk seç",
+      "selectSeatPrompt": "Boş bir koltuk seçin: {{seats}}",
+      "invalidSeatSelection": "Lütfen boş koltuklardan birini seçin."
+    },
+    "room": {
+      "title": "Oda: {{roomId}}",
+      "leave": "Ayrıl",
+      "seats": "Koltuklar",
+      "host": "Ev sahibi",
+      "youAreHost": "Ev sahibi sizsiniz",
+      "startGame": "Oyunu başlat",
+      "needPlayersToStart": "Başlamak için en az iki oyuncunun oturması gerekir.",
+      "drawCard": "Kart çek",
+      "endTurn": "Tur bitir",
+      "notInRoom": "Hiçbir odada değilsiniz.",
+      "ready": "Hazır",
+      "notReady": "Hazır değil",
+      "setReady": "Hazırım!",
+      "readyCountdown": "Oyun {{sec}} saniye içinde başlıyor",
+      "status": {
+        "1": "Bekleniyor",
+        "2": "Oyunda",
+        "3": "Tamamlandı",
+        "4": "Hazırlık kontrolü"
+      }
+    },
+    "friends": {
+      "title": "Arkadaşlar",
+      "searchPlaceholder": "Kullanıcı ara…",
+      "search": "Ara",
+      "addFriend": "Arkadaş ekle",
+      "incomingRequests": "Gelen istekler",
+      "accept": "Kabul et",
+      "reject": "Reddet",
+      "friendsListHeading": "Arkadaşlar",
+      "refresh": "Yenile",
+      "empty": "Henüz arkadaş yok."
+    }
+  },
+  "start": {
+    "title": "Yeni yerel oyun",
+    "opponents": "Rakipler",
+    "bot": "Bot {{index}}",
+    "removeBotAria": "Bot {{index}} kaldır",
+    "addBot": "+ Bot ekle",
+    "starting": "Başlatılıyor…",
+    "start": "Başlat"
+  },
+  "difficulty": {
+    "dummy": "Kolay",
+    "intermediate": "Orta",
+    "pro": "Zor"
+  },
+  "suit": {
+    "clubs": "sinek",
+    "diamonds": "karo",
+    "hearts": "kupa",
+    "spades": "maça"
+  },
+  "phase": {
+    "normal": "Normal",
+    "mustCoverOwnEight": "Kendi 8’ini kapatmalısın",
+    "chooseSuit": "Renk seç",
+    "roundFinished": "El bitti",
+    "gameFinished": "Oyun bitti"
+  },
+  "game": {
+    "round": "El {{n}}",
+    "turn": "Sıra: {{name}}",
+    "discard": "Atılan:",
+    "declared": "bildirilen renk: {{suit}}",
+    "working": "İşleniyor…",
+    "dismissErrorAria": "Hatayı kapat",
+    "dismiss": "Kapat"
+  },
+  "direction": {
+    "clockwise": "saat yönü",
+    "counterClockwise": "ters yön"
+  },
+  "actionBar": {
+    "draw": "Çek",
+    "endTurn": "Tur bitir"
+  },
+  "hand": {
+    "empty": "Kart yok."
+  },
+  "suitPicker": {
+    "aria": "Renk seç",
+    "title": "Renk seç",
+    "cancel": "İptal"
+  },
+  "playerStrip": {
+    "you": "sen",
+    "bot": "bot · {{difficulty}}",
+    "cards": "kart: {{count}}",
+    "score": "skor: {{total}}",
+    "out": "elendi",
+    "turn": "sıra"
+  },
+  "waitingFor": {
+    "yourTurn": "Sıra sende!",
+    "waiting": "Bekleniyor: {{name}}",
+    "stay": "Buradayım"
+  },
+  "roundResult": {
+    "gameFinishedTitle": "Oyun bitti",
+    "roundFinishedTitle": "El bitti",
+    "winner": "Kazanan: {{name}}",
+    "handsTitle": "El sonu elleri",
+    "newGame": "Yeni oyun",
+    "ready": "Hazır",
+    "waitingConfirm": "Herkesin onayı bekleniyor…",
+    "continuing": "Devam…",
+    "spectatingConfirm": "Onaylar bekleniyor (izliyorsun).",
+    "scoreTotal": "(toplam {{total}})"
+  },
+  "eventFeed": {
+    "title": "Son olaylar",
+    "empty": "Henüz olay yok.",
+    "roundStarted": "El başladı · dağıtan {{dealer}} · üst {{card}}",
+    "cardPlayed": "{{player}} oynadı {{card}}{{declaredPart}}",
+    "declaredPart": " (bildirilen {{suit}})",
+    "cardsDrawnOne": "{{player}} 1 kart çekti",
+    "cardsDrawnMany": "{{player}} {{count}} kart çekti",
+    "deckShuffled": "Deste karıldı",
+    "turnSkipped": "{{player}} pas geçti",
+    "suitDeclared": "{{player}} {{suit}} bildirdi",
+    "directionClockwise": "Yön · saat yönü",
+    "directionCounterClockwise": "Yön · ters",
+    "turnChanged": "Sıra → {{player}}",
+    "roundFinished": "Eli kazanan: {{player}}",
+    "roundHandsSnapshot": "El anlık görüntüsü ({{count}} koltuk)",
+    "scoreApplied": "{{player}} {{sign}}{{delta}} (toplam {{total}})",
+    "playerEliminated": "{{player}} elendi",
+    "playerKickedAfk": "{{player}} hareketsizlik nedeniyle çıkarıldı",
+    "gameFinished": "Oyunu kazanan: {{player}}"
+  },
+  "discardFan": {
+    "peekAria": "Üst atılanın altındaki kartları göster",
+    "pileAria": "Atılan deste",
+    "closeAria": "Kapat",
+    "collapseHint": "Kapatmak için üst karta veya buraya dokun"
+  }
+}

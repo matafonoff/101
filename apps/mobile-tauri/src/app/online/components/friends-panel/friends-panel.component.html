@@ -1,0 +1,60 @@
+<section class="friends-panel">
+  <h2 class="friends-panel__title">{{ 'online.friends.title' | transloco }}</h2>
+
+  @if (_friends.error()) {
+    <p class="friends-panel__error">{{ _friends.error() }}</p>
+  }
+
+  <!-- Search -->
+  <div class="friends-panel__search">
+    <input
+      type="text"
+      [value]="_searchQuery()"
+      (input)="_onQueryInput($event)"
+      [attr.placeholder]="'online.friends.searchPlaceholder' | transloco"
+    />
+    <button (click)="_onSearch()" [disabled]="_friends.isLoading()">{{ 'online.friends.search' | transloco }}</button>
+  </div>
+
+  @if (_friends.searchResults().length > 0) {
+    <ul class="friends-panel__search-results">
+      @for (user of _friends.searchResults(); track user.id) {
+        <li>
+          <span>{{ user.displayName }} (@{{ user.username }})</span>
+          <button (click)="_onSendRequest(user)">{{ 'online.friends.addFriend' | transloco }}</button>
+        </li>
+      }
+    </ul>
+  }
+
+  <!-- Incoming requests -->
+  @if (_friends.incomingRequests().length > 0) {
+    <div class="friends-panel__section">
+      <h3>{{ 'online.friends.incomingRequests' | transloco }}</h3>
+      <ul>
+        @for (req of _friends.incomingRequests(); track req.id) {
+          <li>
+            <span>{{ req.displayName }}</span>
+            <button (click)="_onAccept(req)">{{ 'online.friends.accept' | transloco }}</button>
+            <button (click)="_onReject(req)">{{ 'online.friends.reject' | transloco }}</button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <!-- Friends list -->
+  <div class="friends-panel__section">
+    <h3>
+      {{ 'online.friends.friendsListHeading' | transloco }}
+      <button type="button" (click)="_onLoad()">{{ 'online.friends.refresh' | transloco }}</button>
+    </h3>
+    <ul>
+      @for (friend of _friends.friends(); track friend.id) {
+        <li>{{ friend.displayName }} (@{{ friend.username }})</li>
+      } @empty {
+        <li>{{ 'online.friends.empty' | transloco }}</li>
+      }
+    </ul>
+  </div>
+</section>

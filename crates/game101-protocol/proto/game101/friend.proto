@@ -1,0 +1,28 @@
+syntax = "proto3";
+package game101.friend;
+
+import "game101/common.proto";
+import "game101/user.proto";
+
+message SendFriendRequest {
+  game101.common.UserId target_user_id = 1;
+}
+
+message RespondFriendRequest {
+  game101.common.UserId requester_user_id = 1;
+  FriendResponse response = 2;
+}
+
+enum FriendResponse {
+  FRIEND_RESPONSE_UNSPECIFIED = 0;
+  FRIEND_RESPONSE_ACCEPT = 1;
+  FRIEND_RESPONSE_REJECT = 2;
+}
+
+message GetFriendsRequest {}
+
+message FriendListResponse {
+  repeated game101.user.UserProfile friends = 1;
+  repeated game101.user.UserProfile incoming_requests = 2;
+  repeated game101.user.UserProfile outgoing_requests = 3;
+}

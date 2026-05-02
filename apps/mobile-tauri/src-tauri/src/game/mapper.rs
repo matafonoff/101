@@ -1,14 +1,15 @@
 use std::collections::HashMap;
 
-use game101_bots::BotDifficulty;
 use game101_core::{
     Card, Direction, GameEvent, GameState, PlayerId, PlayerKind, PlayerState, PlayerStatus, Rank,
     Suit, TurnPhase,
 };
 
 use super::dto::{
-    bot_difficulty_to_string, CardDto, GameEventDto, LocalGameViewDto, PlayerViewDto,
+    bot_difficulty_to_string, CardDto, GameEventDto, LocalGameViewDto, PlayerRevealedHandDto,
+    PlayerViewDto,
 };
+use super::profiles::{ProfileKind, UserProfile};
 
 // ---------------------------------------------------------------------------
 // Primitive encoders
@@ -97,7 +98,7 @@ pub fn player_id_to_string(id: PlayerId) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// can_end_turn
+// can_end_turn / can_draw
 // ---------------------------------------------------------------------------
 
 /// Whether the human at `your_id` may currently issue an `end_turn` command.
@@ -113,6 +114,23 @@ pub fn can_end_turn(state: &GameState, your_id: PlayerId) -> bool {
         TurnPhase::Normal => state.drawn_cards_this_turn > 0,
         TurnPhase::MustCoverOwnEight { .. }
         | TurnPhase::ChooseSuit { .. }
+        | TurnPhase::RoundFinished { .. }
+        | TurnPhase::GameFinished { .. } => false,
+    }
+}
+
+/// Whether the human at `your_id` may currently issue a `draw_card` command.
+///
+/// Drawing is legal in `Normal` phase only before the first draw this turn,
+/// and in `MustCoverOwnEight` (when the bot would draw to try to cover).
+pub fn can_draw(state: &GameState, your_id: PlayerId) -> bool {
+    if state.current_player_id != your_id {
+        return false;
+    }
+    match state.phase {
+        TurnPhase::Normal => state.drawn_cards_this_turn == 0,
+        TurnPhase::MustCoverOwnEight { .. } => true,
+        TurnPhase::ChooseSuit { .. }
         | TurnPhase::RoundFinished { .. }
         | TurnPhase::GameFinished { .. } => false,
     }
@@ -170,6 +188,15 @@ pub fn to_event_dto(event: &GameEvent, your_id: PlayerId) -> GameEventDto {
             winner_id: player_id_to_string(*winner_id),
             round_id: round_id.0.to_string(),
         },
+        GameEvent::RoundHandsSnapshot { seats } => GameEventDto::RoundHandsSnapshot {
+            seats: seats
+                .iter()
+                .map(|s| PlayerRevealedHandDto {
+                    player_id: player_id_to_string(s.player_id),
+                    cards: s.cards.iter().map(card_to_dto).collect(),
+                })
+                .collect(),
+        },
         GameEvent::ScoreApplied { player_id, delta, total } => GameEventDto::ScoreApplied {
             player_id: player_id_to_string(*player_id),
             delta: *delta,
@@ -181,6 +208,9 @@ pub fn to_event_dto(event: &GameEvent, your_id: PlayerId) -> GameEventDto {
         GameEvent::GameFinished { winner_id, .. } => GameEventDto::GameFinished {
             winner_id: player_id_to_string(*winner_id),
         },
+        GameEvent::PlayerKickedAfk { player_id, .. } => GameEventDto::PlayerKickedAfk {
+            player_id: player_id_to_string(*player_id),
+        },
     }
 }
 
@@ -190,8 +220,16 @@ pub fn to_event_dto(event: &GameEvent, your_id: PlayerId) -> GameEventDto {
 
 fn player_to_dto(
     player: &PlayerState,
-    bot_difficulties: &HashMap<PlayerId, BotDifficulty>,
+    profile_map: &HashMap<PlayerId, UserProfile>,
+    ready_for_next_round: bool,
 ) -> PlayerViewDto {
+    let profile = profile_map.get(&player.id);
+    let bot_difficulty = profile.and_then(|p| match &p.kind {
+        ProfileKind::Bot { difficulty } => Some(bot_difficulty_to_string(*difficulty)),
+        ProfileKind::Human => None,
+    });
+    let avatar_url = profile.and_then(|p| p.avatar_url.clone());
+
     PlayerViewDto {
         id: player_id_to_string(player.id),
         display_name: player.display_name.clone(),
@@ -199,10 +237,9 @@ fn player_to_dto(
         status: player_status_to_string(player.status),
         hand_size: player.hand.len(),
         total_score: player.total_score,
-        bot_difficulty: bot_difficulties
-            .get(&player.id)
-            .copied()
-            .map(bot_difficulty_to_string),
+        bot_difficulty,
+        avatar_url,
+        ready_for_next_round,
     }
 }
 
@@ -228,12 +265,32 @@ pub fn to_view_dto(
     state: &GameState,
     your_id: PlayerId,
     last_events: &[GameEvent],
-    bot_difficulties: &HashMap<PlayerId, BotDifficulty>,
+    profile_map: &HashMap<PlayerId, UserProfile>,
+    round_ready: Option<&HashMap<PlayerId, bool>>,
 ) -> LocalGameViewDto {
     let top_discard = state
         .top_discard()
         .copied()
         .expect("discard pile is non-empty after dealing");
+
+    let discard_stack: Vec<CardDto> = state.discard_pile.iter().map(card_to_dto).collect();
+
+    let revealed_hands_at_round_end = if matches!(state.phase, TurnPhase::RoundFinished { .. }) {
+        last_events.iter().find_map(|e| match e {
+            GameEvent::RoundHandsSnapshot { seats } => Some(
+                seats
+                    .iter()
+                    .map(|s| PlayerRevealedHandDto {
+                        player_id: player_id_to_string(s.player_id),
+                        cards: s.cards.iter().map(card_to_dto).collect(),
+                    })
+                    .collect(),
+            ),
+            _ => None,
+        })
+    } else {
+        None
+    };
 
     let your_hand = state
         .player(your_id)
@@ -243,7 +300,20 @@ pub fn to_view_dto(
     let players = state
         .players
         .iter()
-        .map(|p| player_to_dto(p, bot_difficulties))
+        .map(|p| {
+            let ready = match (matches!(state.phase, TurnPhase::RoundFinished { .. }), round_ready)
+            {
+                (true, Some(m)) => {
+                    if p.status != PlayerStatus::Active {
+                        true
+                    } else {
+                        m.get(&p.id).copied().unwrap_or(false)
+                    }
+                }
+                _ => false,
+            };
+            player_to_dto(p, profile_map, ready)
+        })
         .collect();
 
     let last_events_dto = last_events
@@ -260,22 +330,28 @@ pub fn to_view_dto(
         phase: phase_to_string(&state.phase),
         your_hand,
         can_end_turn: can_end_turn(state, your_id),
+        can_draw: can_draw(state, your_id),
         round_number: state.round_number,
         last_events: last_events_dto,
         round_winner_id: round_winner_id(state).map(player_id_to_string),
         game_winner_id: game_winner_id(state).map(player_id_to_string),
+        discard_stack,
+        revealed_hands_at_round_end,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use game101_bots::BotDifficulty;
     use game101_core::{
         CardId, GameId, RoundId, NewGameOptions, NewPlayer, Rules, start_new_game,
     };
     use rand::SeedableRng;
     use rand::rngs::StdRng;
     use uuid::Uuid;
+
+    use crate::game::profiles::ProfileKind;
 
     fn pid(byte: u8) -> PlayerId {
         let mut bytes = [0u8; 16];
@@ -285,6 +361,24 @@ mod tests {
 
     fn card(suit: Suit, rank: Rank) -> Card {
         Card { id: CardId::new(), suit, rank }
+    }
+
+    fn human_profile(id: PlayerId) -> UserProfile {
+        UserProfile {
+            user_id: id,
+            display_name: "Alice".to_string(),
+            avatar_url: None,
+            kind: ProfileKind::Human,
+        }
+    }
+
+    fn bot_profile(id: PlayerId, diff: BotDifficulty) -> UserProfile {
+        UserProfile {
+            user_id: id,
+            display_name: "Bot".to_string(),
+            avatar_url: None,
+            kind: ProfileKind::Bot { difficulty: diff },
+        }
     }
 
     fn three_player_game() -> GameState {
@@ -444,18 +538,17 @@ mod tests {
     #[test]
     fn to_view_dto_exposes_only_human_hand() {
         let state = three_player_game();
-        let bot_diffs: HashMap<PlayerId, BotDifficulty> = HashMap::from([
-            (pid(2), BotDifficulty::Intermediate),
-            (pid(3), BotDifficulty::Pro),
+        let profile_map: HashMap<PlayerId, UserProfile> = HashMap::from([
+            (pid(1), human_profile(pid(1))),
+            (pid(2), bot_profile(pid(2), BotDifficulty::Intermediate)),
+            (pid(3), bot_profile(pid(3), BotDifficulty::Pro)),
         ]);
-        let view = to_view_dto(&state, pid(1), &[], &bot_diffs);
+        let view = to_view_dto(&state, pid(1), &[], &profile_map, None);
         assert_eq!(view.your_player_id, pid(1).0.to_string());
         assert_eq!(view.players.len(), 3);
-        // Players list uses hand_size only — no leak of opponent cards.
         assert_eq!(view.players[1].hand_size, state.player(pid(2)).unwrap().hand.len());
         assert_eq!(view.players[2].bot_difficulty.as_deref(), Some("pro"));
         assert_eq!(view.your_hand.len(), state.player(pid(1)).unwrap().hand.len());
-        // Top discard is the dealer's last card.
         assert_eq!(view.top_discard.id, state.top_discard().unwrap().id.0.to_string());
     }
 
@@ -463,7 +556,7 @@ mod tests {
     fn to_view_dto_round_finished_exposes_winner() {
         let mut state = three_player_game();
         state.phase = TurnPhase::RoundFinished { winner_id: pid(2) };
-        let view = to_view_dto(&state, pid(1), &[], &HashMap::new());
+        let view = to_view_dto(&state, pid(1), &[], &HashMap::new(), None);
         assert_eq!(view.round_winner_id, Some(pid(2).0.to_string()));
         assert_eq!(view.game_winner_id, None);
         assert_eq!(view.phase, "roundFinished");
@@ -473,8 +566,34 @@ mod tests {
     fn to_view_dto_game_finished_exposes_winner() {
         let mut state = three_player_game();
         state.phase = TurnPhase::GameFinished { winner_id: pid(2) };
-        let view = to_view_dto(&state, pid(1), &[], &HashMap::new());
+        let view = to_view_dto(&state, pid(1), &[], &HashMap::new(), None);
         assert_eq!(view.game_winner_id, Some(pid(2).0.to_string()));
         assert_eq!(view.phase, "gameFinished");
+    }
+
+    #[test]
+    fn can_draw_true_before_first_draw_in_normal() {
+        let mut state = three_player_game();
+        state.current_player_id = pid(1);
+        state.phase = TurnPhase::Normal;
+        state.drawn_cards_this_turn = 0;
+        assert!(can_draw(&state, pid(1)));
+    }
+
+    #[test]
+    fn can_draw_false_after_drawing_in_normal() {
+        let mut state = three_player_game();
+        state.current_player_id = pid(1);
+        state.phase = TurnPhase::Normal;
+        state.drawn_cards_this_turn = 1;
+        assert!(!can_draw(&state, pid(1)));
+    }
+
+    #[test]
+    fn can_draw_false_when_not_your_turn() {
+        let mut state = three_player_game();
+        state.current_player_id = pid(2);
+        state.drawn_cards_this_turn = 0;
+        assert!(!can_draw(&state, pid(1)));
     }
 }

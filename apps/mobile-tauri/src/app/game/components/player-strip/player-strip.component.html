@@ -9,19 +9,19 @@
       <span class="player-strip__name">
         {{ row.displayName }}
         @if (row.isYou) {
-          <span class="player-strip__badge">you</span>
+          <span class="player-strip__badge">{{ 'playerStrip.you' | transloco }}</span>
         } @else if (row.botDifficulty; as diff) {
-          <span class="player-strip__badge">bot · {{ diff }}</span>
+          <span class="player-strip__badge">{{ 'playerStrip.bot' | transloco: { difficulty: _difficultyLabel(diff) } }}</span>
         }
       </span>
       <span class="player-strip__meta">
-        <span class="player-strip__cards">cards: {{ row.cardsCount }}</span>
-        <span class="player-strip__score">score: {{ row.totalScore }}</span>
+        <span class="player-strip__cards">{{ 'playerStrip.cards' | transloco: { count: row.cardsCount } }}</span>
+        <span class="player-strip__score">{{ 'playerStrip.score' | transloco: { total: row.totalScore } }}</span>
         @if (row.status === 'eliminated') {
-          <span class="player-strip__tag player-strip__tag--eliminated">out</span>
+          <span class="player-strip__tag player-strip__tag--eliminated">{{ 'playerStrip.out' | transloco }}</span>
         }
         @if (row.isCurrent && row.status === 'active') {
-          <span class="player-strip__tag player-strip__tag--turn">turn</span>
+          <span class="player-strip__tag player-strip__tag--turn">{{ 'playerStrip.turn' | transloco }}</span>
         }
       </span>
     </li>

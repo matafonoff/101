@@ -14,6 +14,8 @@ import type {
   Rank,
   StakeTier,
   Suit,
+  TurnStatusLevel,
+  TurnStatusModel,
 } from '../models';
 
 import { LocalGameApi } from './local-game.api';
@@ -37,6 +39,8 @@ interface PlayerWire {
   readonly handSize: number;
   readonly totalScore: number;
   readonly botDifficulty: BotDifficulty | null;
+  readonly avatarUrl: string | null;
+  readonly readyForNextRound: boolean;
 }
 
 type EventWire =
@@ -78,21 +82,37 @@ type EventWire =
       readonly total: number;
     }
   | { readonly type: 'playerEliminated'; readonly playerId: string }
-  | { readonly type: 'gameFinished'; readonly winnerId: string };
+  | { readonly type: 'playerKickedAfk'; readonly playerId: string }
+  | { readonly type: 'gameFinished'; readonly winnerId: string }
+  | {
+      readonly type: 'roundHandsSnapshot';
+      readonly seats: readonly {
+        readonly playerId: string;
+        readonly cards: readonly CardWire[];
+      }[];
+    };
+
+interface PlayerRevealedHandWire {
+  readonly playerId: string;
+  readonly cards: readonly CardWire[];
+}
 
 interface LocalGameViewWire {
   readonly players: readonly PlayerWire[];
   readonly currentPlayerId: string;
   readonly yourPlayerId: string;
   readonly topDiscard: CardWire;
+  readonly discardStack: readonly CardWire[];
   readonly declaredSuit: Suit | null;
   readonly phase: GamePhase;
   readonly yourHand: readonly CardWire[];
   readonly canEndTurn: boolean;
+  readonly canDraw: boolean;
   readonly roundNumber: number;
   readonly lastEvents: readonly EventWire[];
   readonly roundWinnerId: string | null;
   readonly gameWinnerId: string | null;
+  readonly revealedHandsAtRoundEnd: readonly PlayerRevealedHandWire[] | null;
 }
 
 interface CreateLocalGameRequestWire {
@@ -102,9 +122,42 @@ interface CreateLocalGameRequestWire {
   readonly stakeTier: StakeTier | null;
 }
 
+interface TurnStatusWire {
+  readonly currentPlayerId: string;
+  readonly elapsedMs: number;
+  readonly warnAfterMs: number;
+  readonly kickAfterMs: number;
+  readonly remainingUntilKickMs: number;
+  readonly level: string;
+  readonly bot: boolean;
+  readonly canStay: boolean;
+  readonly afkHintRu: string | null;
+}
+
 // ---------------------------------------------------------------------------
 // Mapping
 // ---------------------------------------------------------------------------
+
+const mapTurnStatusLevel = (raw: string): TurnStatusLevel => {
+  if (raw === 'warning' || raw === 'kick') {
+    return raw;
+  }
+  return 'normal';
+};
+
+const mapTurnStatus = (wire: TurnStatusWire): TurnStatusModel => {
+  return {
+    currentPlayerId: wire.currentPlayerId,
+    elapsedMs: wire.elapsedMs,
+    warnAfterMs: wire.warnAfterMs,
+    kickAfterMs: wire.kickAfterMs,
+    remainingUntilKickMs: wire.remainingUntilKickMs,
+    level: mapTurnStatusLevel(wire.level),
+    bot: wire.bot,
+    canStay: wire.canStay,
+    afkHintRu: wire.afkHintRu,
+  };
+};
 
 const mapCard = (wire: CardWire): CardModel => {
   return { id: wire.id, suit: wire.suit, rank: wire.rank };
@@ -119,6 +172,8 @@ const mapPlayer = (wire: PlayerWire): PlayerViewModel => {
     cardsCount: wire.handSize,
     totalScore: wire.totalScore,
     botDifficulty: wire.botDifficulty,
+    avatarUrl: wire.avatarUrl,
+    readyForNextRound: wire.readyForNextRound,
   };
 };
 
@@ -181,8 +236,20 @@ const mapEvent = (wire: EventWire): GameEventModel => {
     case 'playerEliminated': {
       return { type: 'playerEliminated', playerId: wire.playerId };
     }
+    case 'playerKickedAfk': {
+      return { type: 'playerKickedAfk', playerId: wire.playerId };
+    }
     case 'gameFinished': {
       return { type: 'gameFinished', winnerId: wire.winnerId };
+    }
+    case 'roundHandsSnapshot': {
+      return {
+        type: 'roundHandsSnapshot',
+        seats: wire.seats.map((s) => ({
+          playerId: s.playerId,
+          cards: s.cards.map(mapCard),
+        })),
+      };
     }
   }
 };
@@ -193,14 +260,23 @@ const mapView = (wire: LocalGameViewWire): LocalGameViewModel => {
     currentPlayerId: wire.currentPlayerId,
     yourPlayerId: wire.yourPlayerId,
     topDiscard: mapCard(wire.topDiscard),
+    discardStack: wire.discardStack.map(mapCard),
     declaredSuit: wire.declaredSuit,
     phase: wire.phase,
     yourHand: wire.yourHand.map(mapCard),
     canEndTurn: wire.canEndTurn,
+    canDraw: wire.canDraw,
     roundNumber: wire.roundNumber,
     lastEvents: wire.lastEvents.map(mapEvent),
     roundWinnerId: wire.roundWinnerId,
     gameWinnerId: wire.gameWinnerId,
+    revealedHandsAtRoundEnd:
+      wire.revealedHandsAtRoundEnd === null
+        ? null
+        : wire.revealedHandsAtRoundEnd.map((h) => ({
+            playerId: h.playerId,
+            cards: h.cards.map(mapCard),
+          })),
   };
 };
 
@@ -220,13 +296,31 @@ const toWireRequest = (request: CreateLocalGameRequest): CreateLocalGameRequestW
 
 /** Registered only via `{ provide: LocalGameApi, useClass: TauriLocalGameApi }`. */
 export class TauriLocalGameApi extends LocalGameApi {
-  public override subscribeGameProgress(
+  public override subscribePlayerAction(
     onUpdate: (view: LocalGameViewModel) => void,
   ): () => void {
     let unlisten: (() => void) | undefined;
     let disposed = false;
-    void listen<LocalGameViewWire>('game101-local-game-progress', (event) => {
+    void listen<LocalGameViewWire>('game101-local-game-player-action', (event) => {
       onUpdate(mapView(event.payload));
+    }).then((fn) => {
+      if (disposed) {
+        fn();
+        return;
+      }
+      unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }
+
+  public override subscribeTurnStatus(onUpdate: (status: TurnStatusModel) => void): () => void {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    void listen<TurnStatusWire>('game101-local-game-turn-status', (event) => {
+      onUpdate(mapTurnStatus(event.payload));
     }).then((fn) => {
       if (disposed) {
         fn();
@@ -271,7 +365,17 @@ export class TauriLocalGameApi extends LocalGameApi {
   }
 
   public override async startNextRound(): Promise<LocalGameViewModel> {
-    const wire = await invoke<LocalGameViewWire>('start_next_round');
+    const wire = await invoke<LocalGameViewWire>('confirm_next_round');
+    return mapView(wire);
+  }
+
+  public override async keepActive(): Promise<LocalGameViewModel> {
+    const wire = await invoke<LocalGameViewWire>('keep_active');
+    return mapView(wire);
+  }
+
+  public override async waitForOthers(): Promise<LocalGameViewModel> {
+    const wire = await invoke<LocalGameViewWire>('wait_for_others');
     return mapView(wire);
   }
 }

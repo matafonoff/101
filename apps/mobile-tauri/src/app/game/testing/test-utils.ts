@@ -2,28 +2,36 @@ import { signal, type WritableSignal } from '@angular/core';
 
 import { LocalGameApi } from '../api/local-game.api';
 import type {
+  BotDifficulty,
   CardModel,
   CreateLocalGameRequest,
   LocalGameViewModel,
   PlayerViewModel,
   Suit,
+  TurnStatusModel,
 } from '../models';
 
 /** Tiny stub of `LocalGameApi` for component tests that don't need a real store. */
 export class StubLocalGameApi extends LocalGameApi {
-  public createLocalGame(_request: CreateLocalGameRequest): Promise<LocalGameViewModel> {
+  public override createLocalGame(_request: CreateLocalGameRequest): Promise<LocalGameViewModel> {
     return Promise.resolve(makeView());
   }
-  public playCard(_cardId: string, _declaredSuit: Suit | null): Promise<LocalGameViewModel> {
+  public override playCard(_cardId: string, _declaredSuit: Suit | null): Promise<LocalGameViewModel> {
     return Promise.resolve(makeView());
   }
-  public drawCard(): Promise<LocalGameViewModel> {
+  public override drawCard(): Promise<LocalGameViewModel> {
     return Promise.resolve(makeView());
   }
-  public endTurn(): Promise<LocalGameViewModel> {
+  public override endTurn(): Promise<LocalGameViewModel> {
     return Promise.resolve(makeView());
   }
-  public startNextRound(): Promise<LocalGameViewModel> {
+  public override startNextRound(): Promise<LocalGameViewModel> {
+    return Promise.resolve(makeView());
+  }
+  public override keepActive(): Promise<LocalGameViewModel> {
+    return Promise.resolve(makeView());
+  }
+  public override waitForOthers(): Promise<LocalGameViewModel> {
     return Promise.resolve(makeView());
   }
 }
@@ -44,6 +52,8 @@ export class FakeLocalGameStore {
   public readonly game = signal<LocalGameViewModel | null>(null);
   public readonly isLoading = signal<boolean>(false);
   public readonly error = signal<string | null>(null);
+  public readonly turnStatus = signal<TurnStatusModel | null>(null);
+  public readonly othersThinking = signal<boolean>(false);
 
   public readonly currentPlayer = (): PlayerViewModel | null => {
     const view = this.game();
@@ -60,7 +70,26 @@ export class FakeLocalGameStore {
 
   public readonly mustCoverEight = (): boolean => this.game()?.phase === 'mustCoverOwnEight';
   public readonly canStartNextRound = (): boolean => this.game()?.phase === 'roundFinished';
+  public readonly canConfirmNextRound = (): boolean => {
+    const view = this.game();
+    if (view === null || view.phase !== 'roundFinished') {
+      return false;
+    }
+    const you = view.players.find((p) => p.id === view.yourPlayerId);
+    return (
+      you !== undefined && you.status === 'active' && !you.readyForNextRound
+    );
+  };
   public readonly canStartNewGame = (): boolean => this.game()?.phase === 'gameFinished';
+
+  public readonly isHumanEliminated = (): boolean => {
+    const view = this.game();
+    if (view === null) {
+      return false;
+    }
+    const you = view.players.find((p) => p.id === view.yourPlayerId);
+    return you?.status === 'eliminated';
+  };
   public readonly roundWinner = (): PlayerViewModel | null =>
     this.#findPlayerById(this.game()?.roundWinnerId ?? null);
   public readonly gameWinner = (): PlayerViewModel | null =>
@@ -76,16 +105,17 @@ export class FakeLocalGameStore {
     return null;
   };
 
-  public createCalls: { count: number; last?: number } = { count: 0 };
+  public createCalls: { count: number; last?: readonly BotDifficulty[] } = { count: 0 };
   public playCalls: { count: number; last?: { card: CardModel; suit?: Suit } } = { count: 0 };
   public drawCount = 0;
   public endCount = 0;
   public nextRoundCount = 0;
   public resetCount = 0;
   public dismissErrorCount = 0;
+  public keepActiveCount = 0;
 
-  public createGame(botCount: number): Promise<void> {
-    this.createCalls = { count: this.createCalls.count + 1, last: botCount };
+  public createGame(difficulties: readonly BotDifficulty[]): Promise<void> {
+    this.createCalls = { count: this.createCalls.count + 1, last: difficulties };
     return Promise.resolve();
   }
   public playCard(card: CardModel, suit?: Suit): Promise<void> {
@@ -108,10 +138,15 @@ export class FakeLocalGameStore {
     this.resetCount += 1;
     this.game.set(null);
     this.error.set(null);
+    this.turnStatus.set(null);
   }
   public dismissError(): void {
     this.dismissErrorCount += 1;
     this.error.set(null);
+  }
+  public keepActive(): Promise<void> {
+    this.keepActiveCount += 1;
+    return Promise.resolve();
   }
 
   #findPlayerById(id: string | null): PlayerViewModel | null {
@@ -138,6 +173,7 @@ export const card = (
 };
 
 export const makeView = (overrides: Partial<LocalGameViewModel> = {}): LocalGameViewModel => {
+  const top = card('top', 'spades', 'queen');
   return {
     players: [
       {
@@ -148,6 +184,8 @@ export const makeView = (overrides: Partial<LocalGameViewModel> = {}): LocalGame
         cardsCount: 4,
         totalScore: 0,
         botDifficulty: null,
+        avatarUrl: null,
+        readyForNextRound: false,
       },
       {
         id: bot,
@@ -157,19 +195,24 @@ export const makeView = (overrides: Partial<LocalGameViewModel> = {}): LocalGame
         cardsCount: 4,
         totalScore: 0,
         botDifficulty: 'intermediate',
+        avatarUrl: null,
+        readyForNextRound: false,
       },
     ],
     currentPlayerId: human,
     yourPlayerId: human,
-    topDiscard: card('top', 'spades', 'queen'),
+    topDiscard: top,
+    discardStack: [top],
     declaredSuit: null,
     phase: 'normal',
     yourHand: [card('h1', 'hearts', 'six'), card('h2', 'spades', 'queen')],
     canEndTurn: false,
+    canDraw: true,
     roundNumber: 1,
     lastEvents: [],
     roundWinnerId: null,
     gameWinnerId: null,
+    revealedHandsAtRoundEnd: null,
     ...overrides,
   };
 };

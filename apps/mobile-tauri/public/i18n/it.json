@@ -1,0 +1,205 @@
+{
+  "app": {
+    "title": "Gioco 101",
+    "lang": {
+      "switch": "Lingua"
+    },
+    "boot": {
+      "checkingServer": "Ricerca del server online…"
+    },
+    "mode": {
+      "local": "Locale",
+      "online": "Online"
+    }
+  },
+  "online": {
+    "connect": {
+      "title": "Connessione online",
+      "retry": "Riprova",
+      "connecting": "Connessione al server…",
+      "disconnect": "Disconnetti",
+      "guestTitle": "Accesso ospite",
+      "displayNameLabel": "Nome visualizzato (facoltativo)",
+      "displayNamePlaceholder": "Giocatore",
+      "playAsGuest": "Gioca come ospite",
+      "signingIn": "Accesso in corso…",
+      "localPlayIntro": "Non serve la connessione al server: qui sotto puoi avviare una partita locale contro i bot."
+    },
+    "status": {
+      "disconnected": "Disconnesso",
+      "connecting": "Connessione",
+      "simulated-connected": "Demo offline",
+      "connected": "Connesso",
+      "reconnecting": "Riconnessione",
+      "failed": "Connessione non riuscita"
+    },
+    "reconnectAttempt": "(tentativo {{attempt}})",
+    "errors": {
+      "browserUnsupported": "Il gioco online richiede l’app desktop (Tauri). Questa anteprima nel browser non può connettersi al server di gioco."
+    },
+    "tabs": {
+      "connection": "Connessione",
+      "lobby": "Lobby",
+      "room": "Stanza",
+      "friends": "Amici"
+    },
+    "offline": {
+      "moreInOnline": "Modalità demo offline: in modalità online vedrai più stanze, giocatori reali e più attività sociali."
+    },
+    "lobby": {
+      "title": "Lobby",
+      "refreshRooms": "Aggiorna stanze",
+      "createRoom": "Crea stanza",
+      "cancel": "Annulla",
+      "newRoom": "Nuova stanza",
+      "maxPlayers": "Giocatori max (2–6)",
+      "publicRoom": "Stanza pubblica",
+      "password": "Password",
+      "create": "Crea",
+      "creating": "Creazione…",
+      "join": "Entra",
+      "emptyPublic": "Nessuna stanza pubblica. Creane una!",
+      "selectSeat": "Seleziona posto",
+      "selectSeatPrompt": "Scegli un posto libero: {{seats}}",
+      "invalidSeatSelection": "Scegli uno dei posti liberi."
+    },
+    "room": {
+      "title": "Stanza: {{roomId}}",
+      "leave": "Esci",
+      "seats": "Posti",
+      "host": "Host",
+      "youAreHost": "Sei l'host",
+      "startGame": "Inizia partita",
+      "needPlayersToStart": "Servono almeno due giocatori seduti per iniziare.",
+      "drawCard": "Pesca carta",
+      "endTurn": "Fine turno",
+      "notInRoom": "Non sei in nessuna stanza.",
+      "ready": "Pronto",
+      "notReady": "Non pronto",
+      "setReady": "Sono pronto!",
+      "readyCountdown": "La partita inizia tra {{sec}}s",
+      "status": {
+        "1": "In attesa",
+        "2": "In gioco",
+        "3": "Terminata",
+        "4": "Verifica disponibilità"
+      }
+    },
+    "friends": {
+      "title": "Amici",
+      "searchPlaceholder": "Cerca utenti…",
+      "search": "Cerca",
+      "addFriend": "Aggiungi amico",
+      "incomingRequests": "Richieste in arrivo",
+      "accept": "Accetta",
+      "reject": "Rifiuta",
+      "friendsListHeading": "Amici",
+      "refresh": "Aggiorna",
+      "empty": "Ancora nessun amico."
+    }
+  },
+  "start": {
+    "title": "Nuova partita locale",
+    "opponents": "Avversari",
+    "bot": "Bot {{index}}",
+    "removeBotAria": "Rimuovi bot {{index}}",
+    "addBot": "+ Aggiungi bot",
+    "starting": "Avvio…",
+    "start": "Inizia"
+  },
+  "difficulty": {
+    "dummy": "Facile",
+    "intermediate": "Medio",
+    "pro": "Difficile"
+  },
+  "suit": {
+    "clubs": "fiori",
+    "diamonds": "quadri",
+    "hearts": "cuori",
+    "spades": "picche"
+  },
+  "phase": {
+    "normal": "Normale",
+    "mustCoverOwnEight": "Copri il tuo 8",
+    "chooseSuit": "Scegli il seme",
+    "roundFinished": "Round finito",
+    "gameFinished": "Partita finita"
+  },
+  "game": {
+    "round": "Round {{n}}",
+    "turn": "Turno: {{name}}",
+    "discard": "Scarto:",
+    "declared": "seme dichiarato: {{suit}}",
+    "working": "Elaborazione…",
+    "dismissErrorAria": "Chiudi errore",
+    "dismiss": "Chiudi"
+  },
+  "direction": {
+    "clockwise": "orario",
+    "counterClockwise": "antiorario"
+  },
+  "actionBar": {
+    "draw": "Pesca",
+    "endTurn": "Fine turno"
+  },
+  "hand": {
+    "empty": "Nessuna carta."
+  },
+  "suitPicker": {
+    "aria": "Scegli il seme",
+    "title": "Scegli il seme",
+    "cancel": "Annulla"
+  },
+  "playerStrip": {
+    "you": "tu",
+    "bot": "bot · {{difficulty}}",
+    "cards": "carte: {{count}}",
+    "score": "punti: {{total}}",
+    "out": "fuori",
+    "turn": "turno"
+  },
+  "waitingFor": {
+    "yourTurn": "Tocca a te!",
+    "waiting": "In attesa di {{name}}",
+    "stay": "Resta"
+  },
+  "roundResult": {
+    "gameFinishedTitle": "Partita finita",
+    "roundFinishedTitle": "Round finito",
+    "winner": "Vincitore: {{name}}",
+    "handsTitle": "Mani a fine round",
+    "newGame": "Nuova partita",
+    "ready": "Pronto",
+    "waitingConfirm": "In attesa della conferma di tutti…",
+    "continuing": "Continuo…",
+    "spectatingConfirm": "In attesa delle conferme (stai osservando).",
+    "scoreTotal": "(totale {{total}})"
+  },
+  "eventFeed": {
+    "title": "Ultimi eventi",
+    "empty": "Nessun evento ancora.",
+    "roundStarted": "Round iniziato · mazziere {{dealer}} · sopra {{card}}",
+    "cardPlayed": "{{player}} gioca {{card}}{{declaredPart}}",
+    "declaredPart": " (dichiarato {{suit}})",
+    "cardsDrawnOne": "{{player}} pesca 1 carta",
+    "cardsDrawnMany": "{{player}} pesca {{count}} carte",
+    "deckShuffled": "Mazzo rimescolato",
+    "turnSkipped": "{{player}} passa",
+    "suitDeclared": "{{player}} dichiara {{suit}}",
+    "directionClockwise": "Direzione · orario",
+    "directionCounterClockwise": "Direzione · antiorario",
+    "turnChanged": "Turno → {{player}}",
+    "roundFinished": "Round vinto da {{player}}",
+    "roundHandsSnapshot": "Istantanea mani ({{count}} posti)",
+    "scoreApplied": "{{player}} {{sign}}{{delta}} (totale {{total}})",
+    "playerEliminated": "{{player}} eliminato",
+    "playerKickedAfk": "{{player}} rimosso per inattività",
+    "gameFinished": "Partita vinta da {{player}}"
+  },
+  "discardFan": {
+    "peekAria": "Mostra le carte sotto la cima dello scarto",
+    "pileAria": "Scarto",
+    "closeAria": "Chiudi",
+    "collapseHint": "Tocca la carta in cima o qui per chiudere"
+  }
+}

@@ -7,12 +7,37 @@
   margin: 0 auto;
   font-family: system-ui, sans-serif;
 
+  width: 50dvw;
+
   &__header {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem;
+  }
+
+  &__afk {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.85rem;
+    background: rgba(180, 60, 40, 0.1);
+    border-radius: 0.35rem;
+    color: #5c2a1e;
+  }
+
+  &__stay {
+    margin-left: auto;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+    border-radius: 0.25rem;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    background: #fff;
+    cursor: pointer;
   }
 
   &__meta {

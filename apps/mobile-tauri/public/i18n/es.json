@@ -1,0 +1,205 @@
+{
+  "app": {
+    "title": "Juego 101",
+    "lang": {
+      "switch": "Idioma"
+    },
+    "boot": {
+      "checkingServer": "Buscando el servidor en línea…"
+    },
+    "mode": {
+      "local": "Local",
+      "online": "En línea"
+    }
+  },
+  "online": {
+    "connect": {
+      "title": "Conexión en línea",
+      "retry": "Reintentar",
+      "connecting": "Conectando al servidor…",
+      "disconnect": "Desconectar",
+      "guestTitle": "Entrar como invitado",
+      "displayNameLabel": "Nombre visible (opcional)",
+      "displayNamePlaceholder": "Jugador",
+      "playAsGuest": "Jugar como invitado",
+      "signingIn": "Iniciando sesión…",
+      "localPlayIntro": "No hace falta conexión al servidor: abajo puedes empezar una partida local contra bots."
+    },
+    "status": {
+      "disconnected": "Desconectado",
+      "connecting": "Conectando",
+      "simulated-connected": "Demo sin conexión",
+      "connected": "Conectado",
+      "reconnecting": "Reconectando",
+      "failed": "Error de conexión"
+    },
+    "reconnectAttempt": "(intento {{attempt}})",
+    "errors": {
+      "browserUnsupported": "El juego en línea requiere la aplicación de escritorio (Tauri). Esta vista previa en el navegador no puede conectarse al servidor del juego."
+    },
+    "tabs": {
+      "connection": "Conexión",
+      "lobby": "Sala",
+      "room": "Partida",
+      "friends": "Amigos"
+    },
+    "offline": {
+      "moreInOnline": "Modo demo sin conexión: en el modo online verás más salas, jugadores reales y más actividad social."
+    },
+    "lobby": {
+      "title": "Sala",
+      "refreshRooms": "Actualizar salas",
+      "createRoom": "Crear sala",
+      "cancel": "Cancelar",
+      "newRoom": "Nueva sala",
+      "maxPlayers": "Jugadores máx. (2–6)",
+      "publicRoom": "Sala pública",
+      "password": "Contraseña",
+      "create": "Crear",
+      "creating": "Creando…",
+      "join": "Unirse",
+      "emptyPublic": "No hay salas públicas. ¡Crea una!",
+      "selectSeat": "Seleccionar asiento",
+      "selectSeatPrompt": "Elige un asiento libre: {{seats}}",
+      "invalidSeatSelection": "Elige uno de los asientos libres."
+    },
+    "room": {
+      "title": "Sala: {{roomId}}",
+      "leave": "Salir",
+      "seats": "Plazas",
+      "host": "Anfitrión",
+      "youAreHost": "Eres el anfitrión",
+      "startGame": "Empezar partida",
+      "needPlayersToStart": "Se necesitan al menos dos jugadores en mesa para empezar.",
+      "drawCard": "Robar carta",
+      "endTurn": "Fin del turno",
+      "notInRoom": "No estás en ninguna sala.",
+      "ready": "Listo",
+      "notReady": "No listo",
+      "setReady": "¡Estoy listo!",
+      "readyCountdown": "La partida comienza en {{sec}}s",
+      "status": {
+        "1": "Esperando",
+        "2": "En partida",
+        "3": "Terminada",
+        "4": "Verificación de preparación"
+      }
+    },
+    "friends": {
+      "title": "Amigos",
+      "searchPlaceholder": "Buscar usuarios…",
+      "search": "Buscar",
+      "addFriend": "Añadir amigo",
+      "incomingRequests": "Solicitudes entrantes",
+      "accept": "Aceptar",
+      "reject": "Rechazar",
+      "friendsListHeading": "Amigos",
+      "refresh": "Actualizar",
+      "empty": "Aún no tienes amigos."
+    }
+  },
+  "start": {
+    "title": "Nueva partida local",
+    "opponents": "Oponentes",
+    "bot": "Bot {{index}}",
+    "removeBotAria": "Quitar bot {{index}}",
+    "addBot": "+ Añadir bot",
+    "starting": "Iniciando…",
+    "start": "Empezar"
+  },
+  "difficulty": {
+    "dummy": "Fácil",
+    "intermediate": "Medio",
+    "pro": "Difícil"
+  },
+  "suit": {
+    "clubs": "tréboles",
+    "diamonds": "diamantes",
+    "hearts": "corazones",
+    "spades": "picas"
+  },
+  "phase": {
+    "normal": "Normal",
+    "mustCoverOwnEight": "Debes cubrir tu 8",
+    "chooseSuit": "Elegir palo",
+    "roundFinished": "Ronda terminada",
+    "gameFinished": "Partida terminada"
+  },
+  "game": {
+    "round": "Ronda {{n}}",
+    "turn": "Turno: {{name}}",
+    "discard": "Descarte:",
+    "declared": "palo declarado: {{suit}}",
+    "working": "Procesando…",
+    "dismissErrorAria": "Cerrar error",
+    "dismiss": "Cerrar"
+  },
+  "direction": {
+    "clockwise": "horario",
+    "counterClockwise": "antihorario"
+  },
+  "actionBar": {
+    "draw": "Robar",
+    "endTurn": "Terminar turno"
+  },
+  "hand": {
+    "empty": "Sin cartas."
+  },
+  "suitPicker": {
+    "aria": "Elegir palo",
+    "title": "Elegir palo",
+    "cancel": "Cancelar"
+  },
+  "playerStrip": {
+    "you": "tú",
+    "bot": "bot · {{difficulty}}",
+    "cards": "cartas: {{count}}",
+    "score": "puntos: {{total}}",
+    "out": "fuera",
+    "turn": "turno"
+  },
+  "waitingFor": {
+    "yourTurn": "¡Tu turno!",
+    "waiting": "Esperando a {{name}}",
+    "stay": "Seguir aquí"
+  },
+  "roundResult": {
+    "gameFinishedTitle": "Partida terminada",
+    "roundFinishedTitle": "Ronda terminada",
+    "winner": "Ganador: {{name}}",
+    "handsTitle": "Manos al final de la ronda",
+    "newGame": "Nueva partida",
+    "ready": "Listo",
+    "waitingConfirm": "Esperando confirmación de todos…",
+    "continuing": "Continuando…",
+    "spectatingConfirm": "Esperando confirmaciones (estás observando).",
+    "scoreTotal": "(total {{total}})"
+  },
+  "eventFeed": {
+    "title": "Últimos eventos",
+    "empty": "Aún no hay eventos.",
+    "roundStarted": "Ronda iniciada · repartidor {{dealer}} · arriba {{card}}",
+    "cardPlayed": "{{player}} juega {{card}}{{declaredPart}}",
+    "declaredPart": " (declarado {{suit}})",
+    "cardsDrawnOne": "{{player}} roba 1 carta",
+    "cardsDrawnMany": "{{player}} roba {{count}} cartas",
+    "deckShuffled": "Baraja mezclada",
+    "turnSkipped": "{{player}} pasa",
+    "suitDeclared": "{{player}} declara {{suit}}",
+    "directionClockwise": "Dirección · horario",
+    "directionCounterClockwise": "Dirección · antihorario",
+    "turnChanged": "Turno → {{player}}",
+    "roundFinished": "Ronda ganada por {{player}}",
+    "roundHandsSnapshot": "Instantánea de manos ({{count}} asientos)",
+    "scoreApplied": "{{player}} {{sign}}{{delta}} (total {{total}})",
+    "playerEliminated": "{{player}} eliminado",
+    "playerKickedAfk": "{{player}} expulsado por inactividad",
+    "gameFinished": "Partida ganada por {{player}}"
+  },
+  "discardFan": {
+    "peekAria": "Mostrar cartas bajo la superior del descarte",
+    "pileAria": "Descarte",
+    "closeAria": "Cerrar",
+    "collapseHint": "Toca la carta superior o aquí para cerrar"
+  }
+}

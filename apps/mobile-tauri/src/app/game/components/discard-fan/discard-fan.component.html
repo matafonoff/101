@@ -1,0 +1,39 @@
+@if (_top(); as top) {
+  <div class="discard-fan">
+    @if (!_open()) {
+      <button
+        type="button"
+        class="discard-fan__peek"
+        (click)="_toggle()"
+        [attr.aria-expanded]="_open()"
+        [attr.aria-label]="'discardFan.peekAria' | transloco"
+      >
+        <app-card [card]="top" [disabled]="true" />
+      </button>
+    } @else {
+      <div
+        class="discard-fan__overlay"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="'discardFan.pileAria' | transloco"
+      >
+        <button
+          type="button"
+          class="discard-fan__backdrop"
+          (click)="_close()"
+          [attr.aria-label]="'discardFan.closeAria' | transloco"
+        ></button>
+        <div class="discard-fan__fan">
+          @for (c of stack(); track c.id; let i = $index) {
+            <div class="discard-fan__slot" [ngStyle]="_slotStyle(i)">
+              <app-card [card]="c" [disabled]="true" />
+            </div>
+          }
+        </div>
+        <button type="button" class="discard-fan__collapse" (click)="_toggle()">
+          {{ 'discardFan.collapseHint' | transloco }}
+        </button>
+      </div>
+    }
+  </div>
+}

@@ -39,6 +39,46 @@
     }
   }
 
+  &__hands {
+    margin-top: 0.35rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid rgba(37, 99, 235, 0.25);
+  }
+
+  &__hands-title {
+    margin: 0 0 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1e3a8a;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  &__hand-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.8rem;
+  }
+
+  &__hand-name {
+    font-weight: 600;
+    color: #374151;
+  }
+
+  &__hand-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: flex-end;
+  }
+
+  &__hand-empty {
+    color: #9ca3af;
+    font-style: italic;
+  }
+
   &__cta {
     align-self: flex-start;
     padding: 0.5rem 1rem;
@@ -48,5 +88,27 @@
     color: #fff;
     font-size: 1rem;
     cursor: pointer;
+  }
+
+  &__continuing {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #374151;
+  }
+
+  &__ready-list {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  &__ready-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 }

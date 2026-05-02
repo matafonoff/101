@@ -1,6 +1,6 @@
 <div class="hand">
   @if (_cards().length === 0) {
-    <p class="hand__empty">No cards.</p>
+    <p class="hand__empty">{{ 'hand.empty' | transloco }}</p>
   } @else {
     <ul class="hand__cards">
       @for (card of _cards(); track card.id) {

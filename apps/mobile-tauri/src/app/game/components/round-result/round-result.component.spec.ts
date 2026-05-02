@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { provideTestI18n } from '../../../core/i18n/test-i18n.providers';
 import { LocalGameStore } from '../../store/local-game.store';
 import { BOT_ID, FakeLocalGameStore, HUMAN_ID, makeView } from '../../testing/test-utils';
 
@@ -8,7 +9,7 @@ import { RoundResultComponent } from './round-result.component';
 const setup = () => {
   const store = new FakeLocalGameStore();
   TestBed.configureTestingModule({
-    providers: [{ provide: LocalGameStore, useValue: store }],
+    providers: [{ provide: LocalGameStore, useValue: store }, ...provideTestI18n()],
   });
   const fixture = TestBed.createComponent(RoundResultComponent);
   return { fixture, store };
@@ -22,7 +23,47 @@ describe('RoundResultComponent', () => {
     expect(fixture.nativeElement.querySelector('.round-result')).toBeNull();
   });
 
-  it('renders winner and Next round button at round end', async () => {
+  it('does not show Next round when the human is eliminated (spectator)', () => {
+    const { fixture, store } = setup();
+    store.game.set(
+      makeView({
+        phase: 'roundFinished',
+        roundWinnerId: BOT_ID,
+        players: [
+          {
+            id: HUMAN_ID,
+            displayName: 'You',
+            kind: 'human',
+            status: 'eliminated',
+            cardsCount: 0,
+            totalScore: 101,
+            botDifficulty: null,
+            avatarUrl: null,
+            readyForNextRound: false,
+          },
+          {
+            id: BOT_ID,
+            displayName: 'Bot 1',
+            kind: 'bot',
+            status: 'active',
+            cardsCount: 4,
+            totalScore: 0,
+            botDifficulty: 'intermediate',
+            avatarUrl: null,
+            readyForNextRound: false,
+          },
+        ],
+      }),
+    );
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.round-result__cta')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('spectating');
+    const readyRows = fixture.nativeElement.querySelectorAll('.round-result__ready-row');
+    expect(readyRows.length).toBe(1);
+    expect(readyRows[0].textContent).toContain('Bot 1');
+  });
+
+  it('renders winner and Ready button at round end', async () => {
     const { fixture, store } = setup();
     store.game.set(
       makeView({
@@ -39,7 +80,7 @@ describe('RoundResultComponent', () => {
     expect(text).toContain('Round finished');
     expect(text).toContain('Bot 1');
     const cta: HTMLButtonElement = fixture.nativeElement.querySelector('.round-result__cta');
-    expect(cta.textContent).toContain('Next round');
+    expect(cta.textContent).toContain('Ready');
     cta.click();
     await fixture.whenStable();
     expect(store.nextRoundCount).toBe(1);

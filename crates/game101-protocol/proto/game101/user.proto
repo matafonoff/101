@@ -1,0 +1,38 @@
+syntax = "proto3";
+package game101.user;
+
+import "game101/common.proto";
+
+message AuthRequest {
+  string device_id = 1;
+  optional string preferred_username = 2;
+  optional string display_name = 3;
+}
+
+message AuthResponse {
+  string session_id = 1;
+  UserProfile profile = 2;
+}
+
+message UserProfile {
+  game101.common.UserId id = 1;
+  string username = 2;
+  string display_name = 3;
+  UserKind kind = 4;
+  optional string avatar_item_id = 5;
+}
+
+enum UserKind {
+  USER_KIND_UNSPECIFIED = 0;
+  USER_KIND_HUMAN = 1;
+  USER_KIND_BOT = 2;
+}
+
+message SearchUsersRequest {
+  string query = 1;
+  uint32 limit = 2;
+}
+
+message SearchUsersResponse {
+  repeated UserProfile users = 1;
+}

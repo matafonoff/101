@@ -17,13 +17,23 @@ play-tester notes live in [`docs/local-playable.md`](docs/local-playable.md).
 ```text
 .
 ├── Cargo.toml                       # Rust workspace root
+├── Dockerfile                       # Multi-stage build for game101-server
+├── docker-compose.yml               # Full backend stack (PostgreSQL + Redis + server)
+├── .env.example                     # All supported environment variables
 ├── apps/
-│   └── mobile-tauri/                # Angular UI + Tauri 2 shell
-│       ├── src/                     # Angular app (standalone components, signals)
-│       └── src-tauri/               # Tauri Rust shell (game101-tauri crate)
+│   ├── mobile-tauri/                # Angular UI + Tauri 2 shell (mobile/desktop client)
+│   │   ├── src/                     # Angular app (standalone components, signals)
+│   │   └── src-tauri/               # Tauri Rust shell (game101-tauri crate)
+│   └── game101-server/              # Online multiplayer server binary
 ├── crates/
 │   ├── game101-core/                # Pure game engine (no UI, no Tauri)
-│   └── game101-bots/                # Bot strategies + 1000-seed simulation suite
+│   ├── game101-bots/                # Bot strategies + 1000-seed simulation suite
+│   ├── game101-protocol/            # Protobuf schema + generated Rust types
+│   ├── game101-transport/           # Zenoh transport abstraction + reconnect logic
+│   ├── game101-server-core/         # Services, room actor, rate limiting, projection
+│   ├── game101-storage/             # PostgreSQL repositories + migrations
+│   ├── game101-redis/               # Redis runtime state store
+│   └── game101-orchestrator/        # Synthetic user (bot) scheduler
 └── docs/                            # Stage specs and live design notes
 ```
 
@@ -31,8 +41,12 @@ play-tester notes live in [`docs/local-playable.md`](docs/local-playable.md).
 |-------|-----------------|------|
 | Engine | [`crates/game101-core`](crates/game101-core) | Cards, rules, command/event sourcing, scoring, `validate_state` |
 | Bots | [`crates/game101-bots`](crates/game101-bots) | `Dummy` / `Intermediate` / `Pro` strategies + external memory |
-| Shell | [`apps/mobile-tauri/src-tauri`](apps/mobile-tauri/src-tauri) | Tauri 2 commands, runtime, DTO mapping, logging |
-| UI | [`apps/mobile-tauri/src/app`](apps/mobile-tauri/src/app) | Angular store and components (signals, OnPush, BEM SCSS) |
+| Shell | [`apps/mobile-tauri/src-tauri`](apps/mobile-tauri/src-tauri) | Tauri 2 commands, local runtime, online client, DTO mapping |
+| UI | [`apps/mobile-tauri/src/app`](apps/mobile-tauri/src/app) | Angular stores and components (signals, OnPush, BEM SCSS) |
+| Server | [`apps/game101-server`](apps/game101-server) | Authoritative online server: Zenoh gateway, room actor, bots |
+| Protocol | [`crates/game101-protocol`](crates/game101-protocol) | Protobuf schema (`game101/*.proto`) + `prost`-generated types |
+| Transport | [`crates/game101-transport`](crates/game101-transport) | Zenoh adapter, reconnect/backoff, signed envelopes |
+| Storage | [`crates/game101-storage`](crates/game101-storage) | `sqlx` PostgreSQL repos + single consolidated migration |
 
 The Rust core is the source of truth for every rule. Angular and the Tauri
 layer never duplicate game logic; they only translate to/from DTOs.
@@ -144,10 +158,12 @@ Numbers from the current build:
 
 | Suite | Count |
 |-------|-------|
-| `game101-core` unit tests | 125 |
-| `game101-bots` unit tests | 82 |
+| `game101-core` unit tests | 126 |
+| `game101-bots` unit tests | 85 |
 | `game101-bots` integration (`full_game_sim.rs`, 1000 seeded games) | 1 |
-| `game101-tauri` unit tests | 48 |
+| `game101-server-core` unit tests | 42 |
+| `game101-server` (gateway + config) | 13 |
+| `game101-tauri` unit tests | 62 |
 | Angular vitest cases | 62 (across 11 files) |
 
 The simulation harness (`crates/game101-bots/tests/full_game_sim.rs`) plays
@@ -218,18 +234,255 @@ Full rule text lives at the top of
   `inject()` only, ECMAScript private fields (`#`), `protected _` for
   template-only members, `effect()` calls in constructors, every component /
   directive / service has a co-located `*.spec.ts`.
+- **Docker server builds** — see
+  [`docs/context/docker_server_builds.md`](docs/context/docker_server_builds.md):
+  `runtime` vs `runtime-dev` targets, caching behavior, and fastest local loop.
 - **Rust** — engines and bots are unit-tested heavily; UI/runtime concerns
   stay out of `game101-core`; `validate_state` is the canonical invariant
   contract for higher layers and CI-level simulations.
 
+---
+
+## Online server (backend)
+
+The server is a stateful Rust binary that handles authenticated sessions,
+room lifecycle, authoritative game execution, bot orchestration, and event
+publishing over [Zenoh](https://zenoh.io/).
+
+### Architecture
+
+```mermaid
+flowchart LR
+  client[Tauri client] -- zenoh TCP --> gateway[ZenohGateway]
+  gateway --> auth[AuthService]
+  gateway --> rooms[RoomService]
+  gateway --> friends[FriendService]
+  gateway --> actor[RoomActor]
+  actor --> engine[game101-core]
+  actor --> bots[game101-bots]
+  gateway --> postgres[(PostgreSQL)]
+  gateway --> redis[(Redis)]
+  actor -- room events --> gateway
+  gateway -- pub/sub --> client
+```
+
+- **ZenohGateway** decodes `ClientEnvelope` protobuf messages, applies rate
+  limits and authentication, dispatches to services, and publishes
+  `ServerEnvelope` responses and room events.
+- **RoomActor** is a per-room tokio task holding the authoritative
+  `GameState`. It processes commands, runs bots, and persists snapshots to
+  Redis.
+- **PostgreSQL** stores users, rooms, matches, friendships, and the
+  append-only event journal.
+- **Redis** holds live session tokens and room snapshots for fast access and
+  multi-node failover. When Redis is unavailable the server falls back to an
+  in-memory store (controlled by `GAME101_STANDALONE_IF_REDIS_UNAVAILABLE`).
+
+### Prerequisites (server only)
+
+In addition to Rust and Docker:
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) or Docker
+  Engine + Compose plugin (version ≥ 2.20).
+- `protoc` (Protocol Buffers compiler) if building outside Docker:
+  - macOS: `brew install protobuf`
+  - Ubuntu/Debian: `apt install protobuf-compiler`
+  - Windows: `choco install protoc`
+
+### Run locally — Docker Compose (recommended)
+
+The full backend (PostgreSQL + Redis + game101-server) in one command:
+
+```bash
+# 1. Create your local env file (edit credentials if needed)
+cp .env.example .env
+
+# 2. Start everything (default is production-like release image)
+docker compose up --build
+
+# 3. The server is ready when you see:
+#    INFO game101_server: game101-server running; waiting for shutdown signal
+#    The Zenoh endpoint is available on tcp/localhost:7447
+#    HTTP health: curl -s http://localhost:8090/health   (liveness: /live)
+
+# Stop and remove containers (keep data volumes)
+docker compose down
+
+# Stop and wipe all data (clean reset)
+docker compose down -v
+```
+
+To rebuild after code changes:
+
+```bash
+docker compose build game101-server
+docker compose up
+```
+
+### Build profiles: release vs fast dev
+
+The server image supports two Docker targets:
+
+- `runtime` (default) — production-like, uses `cargo build --release`.
+- `runtime-dev` — faster local iteration, uses debug build.
+
+Use the fast dev target when you are iterating on server code:
+
+```bash
+GAME101_DOCKER_TARGET=runtime-dev docker compose up --build
+```
+
+Switch back to production-like release build:
+
+```bash
+GAME101_DOCKER_TARGET=runtime docker compose up --build
+```
+
+Notes:
+
+- The Dockerfile uses BuildKit cache mounts for Cargo registry/git/target.
+- `.dockerignore` excludes Angular app sources from server image context to
+  avoid invalidating server build cache on frontend-only changes.
+
+### Run locally — infrastructure only + cargo run
+
+Useful for faster iteration with hot-recompile. The default `docker-compose.yml`
+does **not** publish PostgreSQL or Redis on the host. **Traefik** publishes
+`7447` (Zenoh TCP) and `8090` (HTTP `/health`, `/live`) and forwards to
+`game101-server`; the server container is not exposed directly. Containers still
+reach Postgres and Redis as `postgres:5432` and `redis:6379` inside the Compose
+network.
+
+To run `cargo run --bin game101-server` **on the host** against Dockerized
+Postgres/Redis, publish their ports locally with a Compose override, for example
+`docker-compose.override.yml` next to `docker-compose.yml`:
+
+```yaml
+services:
+  postgres:
+    ports:
+      - "5432:5432"
+  redis:
+    ports:
+      - "6379:6379"
+```
+
+Then:
+
+```bash
+docker compose up postgres redis
+cp .env.example .env
+# Set GAME101_POSTGRES_DSN / GAME101_REDIS_DSN to 127.0.0.1 (see .env.example).
+source .env
+cargo run --release --bin game101-server
+```
+
+The server automatically runs database migrations on startup
+(`GAME101_RUN_MIGRATIONS` is always `true` in the current config).
+
+### Run remotely — VPS / cloud deployment
+
+1. **Push the image** to a registry, or copy source and build on the server.
+
+   ```bash
+   # Option A — build and push to Docker Hub (or any registry)
+   docker build -t yourname/game101-server:latest .
+   docker push yourname/game101-server:latest
+   ```
+
+2. **On the remote host**, create an `.env` file with production credentials:
+
+   ```bash
+   scp .env.example user@host:/opt/game101/.env
+   ssh user@host
+   cd /opt/game101
+   # Edit .env: set strong POSTGRES_PASSWORD, GAME101_NODE_ID, etc.
+   nano .env
+   ```
+
+3. **Start the stack**:
+
+   ```bash
+   # Option A — build from source on the remote host
+   git clone <repo-url> /opt/game101 && cd /opt/game101
+   docker compose up -d --build
+
+   # Option B — use the pre-built image (edit docker-compose.yml first:
+   #   replace `build: .` with `image: yourname/game101-server:latest`)
+   docker compose up -d
+   ```
+
+4. **Expose the Zenoh port** (default `7447/tcp`) in your firewall / security
+   group so clients can reach the server.
+
+5. **Production checklist**:
+   - Set `GAME101_STANDALONE_IF_REDIS_UNAVAILABLE=false` — forces Redis as a
+     hard dependency so that multi-node state stays consistent.
+   - Set `RUST_LOG=warn` to reduce log volume.
+   - Mount TLS certificates and set `GAME101_ZENOH_CONFIG_PATH` to a Zenoh
+     mTLS config (see `config/zenoh/` for templates).
+   - Put PostgreSQL and Redis behind private networking; do not expose their
+     ports publicly.
+
+### Environment variables reference
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `GAME101_POSTGRES_DSN` | **yes** | — | Full PostgreSQL connection string |
+| `GAME101_REDIS_DSN` | no | — | Redis URL; omit to run in standalone/memory mode |
+| `GAME101_NODE_ID` | no | auto (UUID) | Human-readable server identity in logs / health |
+| `GAME101_STANDALONE_IF_REDIS_UNAVAILABLE` | no | `true` | Fall back to in-memory if Redis is down |
+| `GAME101_BOT_MIN_DELAY_MS` | no | `1000` | Minimum bot "think" time (ms) |
+| `GAME101_BOT_MAX_DELAY_MS` | no | `3000` | Maximum bot "think" time (ms) |
+| `GAME101_ZENOH_CONFIG_PATH` | no | — | Path to Zenoh JSON5 config (TLS/mTLS) |
+| `GAME101_HEALTH_HTTP_ADDR` | no | `0.0.0.0:8090` | Bind address for HTTP `GET /health` and `GET /live` probes |
+| `RUST_LOG` | no | `info` | Tracing log filter (`info`, `debug`, `game101=trace`, …) |
+
+Docker Compose reads the following variables for credentials and for **host**
+ports on **`game101-server` only** (PostgreSQL and Redis are internal-only in
+the default file):
+
+| Variable | Default | Description |
+|---|---|---|
+| `POSTGRES_DB` | `game101` | Database name |
+| `POSTGRES_USER` | `game101` | Database user |
+| `POSTGRES_PASSWORD` | `game101` | Database password (set a strong value in production) |
+| `ZENOH_PORT` | `7447` | Host port for the Zenoh endpoint |
+| `GAME101_HEALTH_HTTP_PORT` | `8090` | Host port mapped to HTTP `/health` inside the container |
+
+### Database migrations
+
+Migrations live in `crates/game101-storage/migrations/0001_schema.sql` as a
+single consolidated file. The server runs them automatically on startup via
+`sqlx::migrate!`.
+
+To run migrations manually (useful in CI or when the server is not running):
+
+```bash
+# Install sqlx-cli if not already installed
+cargo install sqlx-cli --no-default-features --features postgres
+
+# Run migrations against a local database
+sqlx migrate run \
+  --source crates/game101-storage/migrations \
+  --database-url "postgres://game101:game101@localhost:5432/game101"
+```
+
+> **⚠ Fresh database required after schema consolidation.**  
+> If you have a database that ran the old incremental migrations (0001–0009),
+> the consolidated file will conflict with the existing migration history.
+> Drop and recreate the database:
+> ```bash
+> docker compose down -v   # removes the postgres_data volume
+> docker compose up
+> ```
+
+---
+
 ## Non-goals
 
-These are explicitly **out of scope** for the current build (revisit when an
-online server, accounts, or a published build needs them):
+These are explicitly **out of scope** for the current build:
 
-- Online multiplayer
-- Accounts / login / authentication
-- Friends, lobbies, matchmaking
 - Wallet, payments, in-app purchases
 - Cosmetics / customisation
 - Moderation, chat, reporting

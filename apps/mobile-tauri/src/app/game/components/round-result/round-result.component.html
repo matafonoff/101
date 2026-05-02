@@ -2,14 +2,14 @@
   <section class="round-result">
     <h3 class="round-result__title">
       @if (_phase() === 'gameFinished') {
-        Game finished
+        {{ 'roundResult.gameFinishedTitle' | transloco }}
       } @else {
-        Round finished
+        {{ 'roundResult.roundFinishedTitle' | transloco }}
       }
     </h3>
 
     @if (_winnerName(); as winner) {
-      <p class="round-result__winner">Winner: <strong>{{ winner }}</strong></p>
+      <p class="round-result__winner">{{ 'roundResult.winner' | transloco: { name: winner } }}</p>
     }
 
     @if (_scores().length > 0) {
@@ -22,17 +22,61 @@
             <span>{{ row.playerName }}</span>
             <span>
               {{ row.delta > 0 ? '+' : '' }}{{ row.delta }}
-              <small>(total {{ row.total }})</small>
+              <small>{{ 'roundResult.scoreTotal' | transloco: { total: row.total } }}</small>
             </span>
           </li>
         }
       </ul>
     }
 
+    @if (_phase() === 'roundFinished' && _revealedHands().length > 0) {
+      <div class="round-result__hands">
+        <h4 class="round-result__hands-title">{{ 'roundResult.handsTitle' | transloco }}</h4>
+        @for (row of _revealedHands(); track row.playerId) {
+          <div class="round-result__hand-row">
+            <span class="round-result__hand-name">{{ row.displayName }}</span>
+            <div class="round-result__hand-cards">
+              @for (c of row.cards; track c.id) {
+                <app-card [card]="c" [disabled]="true" />
+              }
+              @if (row.cards.length === 0) {
+                <span class="round-result__hand-empty">—</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @if (_phase() === 'roundFinished' && _playersConfirmingRound().length > 0) {
+      <ul class="round-result__ready-list">
+        @for (p of _playersConfirmingRound(); track p.id) {
+          <li class="round-result__ready-row">
+            <span>{{ p.displayName }}</span>
+            <span>{{ p.readyForNextRound ? '✓' : '…' }}</span>
+          </li>
+        }
+      </ul>
+    }
+
     @if (_phase() === 'gameFinished') {
-      <button type="button" class="round-result__cta" (click)="_onNewGame()">New game</button>
+      <button type="button" class="round-result__cta" (click)="_onNewGame()">
+        {{ 'roundResult.newGame' | transloco }}
+      </button>
+    } @else if (!_humanEliminated() && _canPressReady()) {
+      <button type="button" class="round-result__cta" (click)="_onReady()">
+        {{ 'roundResult.ready' | transloco }}
+      </button>
+    } @else if (!_humanEliminated() && !_canPressReady()) {
+      <p class="round-result__continuing">{{ 'roundResult.waitingConfirm' | transloco }}</p>
     } @else {
-      <button type="button" class="round-result__cta" (click)="_onNextRound()">Next round</button>
+      <p class="round-result__continuing">
+        @if (_loading()) {
+          {{ 'roundResult.continuing' | transloco }}
+        } @else {
+          {{ 'roundResult.spectatingConfirm' | transloco }}
+        }
+      </p>
     }
   </section>
 }

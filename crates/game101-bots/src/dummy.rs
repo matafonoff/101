@@ -26,6 +26,7 @@ impl BotStrategy for DummyBot {
         view: &BotPlayerView,
         _memory: &mut BotMemory,
         rules: &Rules,
+        _rng: &mut dyn rand::RngCore,
     ) -> Result<GameCommand, BotError> {
         if view.current_player_id != view.player_id {
             return Err(BotError::NotBotTurn);
@@ -87,10 +88,16 @@ fn declared_suit_for_queen(hand: &[Card], queen_idx: usize) -> Suit {
 mod tests {
     use super::*;
     use game101_core::{Card, CardId, Direction, PlayerId, PlayerStatus, Rank};
+    use rand::SeedableRng;
+    use rand::rngs::StdRng;
     use uuid::Uuid;
 
     use crate::memory::MemoryPolicy;
     use crate::view::PublicPlayer;
+
+    fn rng() -> StdRng {
+        StdRng::seed_from_u64(0)
+    }
 
     fn pid(byte: u8) -> PlayerId {
         let mut bytes = [0u8; 16];
@@ -134,7 +141,7 @@ mod tests {
     fn dummy_not_bot_turn_rejected() {
         let v = view(pid(1), pid(2), vec![card(Suit::Hearts, Rank::Six)], card(Suit::Hearts, Rank::Nine));
         let mut mem = fresh_memory();
-        let err = DummyBot.choose_command(&v, &mut mem, &Rules::default()).unwrap_err();
+        let err = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).unwrap_err();
         assert_eq!(err, BotError::NotBotTurn);
     }
 
@@ -143,7 +150,7 @@ mod tests {
         let mut v = view(pid(1), pid(1), vec![card(Suit::Hearts, Rank::Six)], card(Suit::Hearts, Rank::Nine));
         v.phase = TurnPhase::RoundFinished { winner_id: pid(2) };
         let mut mem = fresh_memory();
-        let err = DummyBot.choose_command(&v, &mut mem, &Rules::default()).unwrap_err();
+        let err = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).unwrap_err();
         assert_eq!(err, BotError::NotBotTurn);
     }
 
@@ -153,7 +160,7 @@ mod tests {
         let h_clubs = card(Suit::Clubs, Rank::Nine);
         let v = view(pid(1), pid(1), vec![h_hearts, h_clubs], card(Suit::Hearts, Rank::Nine));
         let mut mem = fresh_memory();
-        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, declared_suit, .. } => {
                 assert_eq!(card_id, h_hearts.id);
@@ -176,7 +183,7 @@ mod tests {
             card(Suit::Diamonds, Rank::Nine),
         );
         let mut mem = fresh_memory();
-        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, declared_suit, .. } => {
                 assert_eq!(card_id, queen.id);
@@ -195,7 +202,7 @@ mod tests {
             card(Suit::Hearts, Rank::Nine),
         );
         let mut mem = fresh_memory();
-        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         assert!(matches!(cmd, GameCommand::DrawCard { player_id } if player_id == pid(1)));
     }
 
@@ -209,7 +216,7 @@ mod tests {
         );
         v.drawn_cards_this_turn = 1;
         let mut mem = fresh_memory();
-        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         assert!(matches!(cmd, GameCommand::EndTurn { player_id } if player_id == pid(1)));
     }
 
@@ -228,7 +235,7 @@ mod tests {
             eight_card_id: v.top_discard.id,
         };
         let mut mem = fresh_memory();
-        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         assert!(matches!(cmd, GameCommand::PlayCard { card_id, .. } if card_id == cover.id));
     }
 
@@ -244,9 +251,9 @@ mod tests {
             player_id: pid(1),
             eight_card_id: v.top_discard.id,
         };
-        v.drawn_cards_this_turn = 1; // even after a draw we still cannot end turn
+        v.drawn_cards_this_turn = 1;
         let mut mem = fresh_memory();
-        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = DummyBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         assert!(matches!(cmd, GameCommand::DrawCard { player_id } if player_id == pid(1)));
     }
 }

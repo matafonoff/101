@@ -1,4 +1,4 @@
-import { computed, DestroyRef, inject, NgZone, signal } from '@angular/core';
+import { computed, DestroyRef, inject, signal } from '@angular/core';
 
 import { LocalGameApi } from '../api/local-game.api';
 import type {
@@ -8,36 +8,37 @@ import type {
   PlayerViewModel,
   StakeTier,
   Suit,
+  TurnStatusModel,
 } from '../models';
 
 const DEFAULT_HUMAN_NAME = 'You';
 
 /**
- * Optional overrides for `LocalGameStore.createGame`. Lets the eventual
- * settings UI plumb through stake tiers / explicit per-bot difficulties
- * without changing the simple `store.createGame(3)` call site.
+ * Optional overrides for `LocalGameStore.createGame`.
  */
 export interface CreateGameOptions {
   readonly humanPlayerName?: string;
-  readonly botDifficulties?: readonly BotDifficulty[];
   readonly stakeTier?: StakeTier;
 }
 
 /**
  * Single source of truth for the current local game on the Angular side.
- * Components consume the exposed signals (`game`, `currentPlayer`,
- * `isYourTurn`, `mustCoverEight`, `canStartNextRound`, `isLoading`,
- * `error`) and call the action methods. Every action goes through `run()`
- * so loading and error state stay consistent.
+ * Components consume the exposed signals and call the action methods.
+ * Every action goes through `#run()` so loading and error state stay
+ * consistent. NgZone is not used — the app runs in zoneless mode and
+ * Angular signals schedule change detection automatically.
  */
 export class LocalGameStore {
   readonly #api = inject(LocalGameApi);
   readonly #destroyRef = inject(DestroyRef);
-  readonly #zone = inject(NgZone);
 
   public readonly game = signal<LocalGameViewModel | null>(null);
   public readonly isLoading = signal<boolean>(false);
   public readonly error = signal<string | null>(null);
+  /** AFK / turn timer from Tauri (~500ms); null until first payload. */
+  public readonly turnStatus = signal<TurnStatusModel | null>(null);
+  /** True while `waitForOthers` is running (other players are taking their turns). */
+  public readonly othersThinking = signal<boolean>(false);
 
   public readonly currentPlayer = computed<PlayerViewModel | null>(() => {
     const view = this.game();
@@ -60,35 +61,42 @@ export class LocalGameStore {
     return this.game()?.phase === 'roundFinished';
   });
 
+  /** Human may press Ready (between-round acknowledgement). */
+  public readonly canConfirmNextRound = computed<boolean>(() => {
+    const view = this.game();
+    if (view === null || view.phase !== 'roundFinished') {
+      return false;
+    }
+    const you = view.players.find((p) => p.id === view.yourPlayerId);
+    return (
+      you !== undefined &&
+      you.status === 'active' &&
+      !you.readyForNextRound
+    );
+  });
+
+  /** True when the local human seat is eliminated (AFK kick or score); bots should finish without your input. */
+  public readonly isHumanEliminated = computed<boolean>(() => {
+    const view = this.game();
+    if (view === null) {
+      return false;
+    }
+    const you = view.players.find((p) => p.id === view.yourPlayerId);
+    return you?.status === 'eliminated';
+  });
+
   public readonly canStartNewGame = computed<boolean>(() => {
     return this.game()?.phase === 'gameFinished';
   });
 
-  /**
-   * Player who just won the round (or `null` if the current snapshot is
-   * not in `roundFinished`). Resolved against the current seat list so
-   * the UI can show the display name without a second lookup.
-   */
   public readonly roundWinner = computed<PlayerViewModel | null>(() => {
     return this.#findPlayerById(this.game()?.roundWinnerId ?? null);
   });
 
-  /**
-   * Player who just won the game (only set when `phase === 'gameFinished'`).
-   */
   public readonly gameWinner = computed<PlayerViewModel | null>(() => {
     return this.#findPlayerById(this.game()?.gameWinnerId ?? null);
   });
 
-  /**
-   * Direction is not exposed on the snapshot, but the engine emits a
-   * `directionChanged` event whenever it flips. We surface the latest one
-   * we have observed by scanning the `lastEvents` from the most recent
-   * command from newest to oldest.
-   *
-   * Returns `null` until the first direction event is observed (the engine
-   * does emit one at round start in the events feed when applicable).
-   */
   public readonly direction = computed<'clockwise' | 'counterClockwise' | null>(() => {
     const events = this.game()?.lastEvents ?? [];
     for (let i = events.length - 1; i >= 0; i -= 1) {
@@ -101,35 +109,55 @@ export class LocalGameStore {
   });
 
   constructor() {
-    const unlisten = this.#api.subscribeGameProgress((view) => {
-      this.#zone.run(() => {
-        this.game.set(view);
-      });
+    const unlistenAction = this.#api.subscribePlayerAction((view) => {
+      this.game.set(view);
+      const latest = this.game();
+      if (latest === null) {
+        return;
+      }
+      // If the server pushed a state where it is no longer our turn (e.g. after
+      // an AFK kick moved the turn to a bot), drive the bot loop automatically.
+      if (
+        latest.currentPlayerId !== latest.yourPlayerId &&
+        latest.phase !== 'roundFinished' &&
+        latest.phase !== 'gameFinished' &&
+        !this.othersThinking()
+      ) {
+        void this.#runWaitForOthers();
+      }
+    });
+    const unlistenTurn = this.#api.subscribeTurnStatus((status) => {
+      this.turnStatus.set(status);
     });
     this.#destroyRef.onDestroy(() => {
-      unlisten();
+      unlistenAction();
+      unlistenTurn();
     });
   }
 
   public reset(): void {
     this.game.set(null);
     this.error.set(null);
+    this.turnStatus.set(null);
   }
 
-  /**
-   * Clear the current error message without touching the game state.
-   * UI uses this from the dismiss control on the error banner.
-   */
   public dismissError(): void {
     this.error.set(null);
   }
 
-  public async createGame(botCount: number, options?: CreateGameOptions): Promise<void> {
+  /**
+   * Start a new game with explicit per-seat bot difficulties.
+   * `difficulties.length` determines `botCount`.
+   */
+  public async createGame(
+    difficulties: readonly BotDifficulty[],
+    options?: CreateGameOptions,
+  ): Promise<void> {
     await this.#run(() => {
       return this.#api.createLocalGame({
         humanPlayerName: options?.humanPlayerName ?? DEFAULT_HUMAN_NAME,
-        botCount,
-        botDifficulties: options?.botDifficulties,
+        botCount: difficulties.length,
+        botDifficulties: difficulties,
         stakeTier: options?.stakeTier,
       });
     });
@@ -151,6 +179,16 @@ export class LocalGameStore {
     await this.#run(() => this.#api.startNextRound());
   }
 
+  /** Extends your turn by 30s after the warning; does not use the loading gate. */
+  public async keepActive(): Promise<void> {
+    try {
+      const view = await this.#api.keepActive();
+      this.game.set(view);
+    } catch (err) {
+      this.error.set(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   #findPlayerById(id: string | null): PlayerViewModel | null {
     if (id === null) {
       return null;
@@ -163,11 +201,37 @@ export class LocalGameStore {
   }
 
   /**
-   * Single-flight gate around every Tauri round-trip. If a command is
-   * already running we drop the new one rather than queueing it: the UI
-   * already disables actions while loading, so the only callers that hit
-   * this path are double-clicks / racing event handlers, and serialising
-   * them would just delay the UX without changing the outcome.
+   * Drive all non-human players (via `wait_for_others`) if it is not currently
+   * the human's turn. Sets `othersThinking` for the duration so the UI can
+   * show a loading indicator.
+   */
+  async #runWaitForOthers(): Promise<void> {
+    const view = this.game();
+    if (view === null) {
+      return;
+    }
+    if (
+      view.currentPlayerId === view.yourPlayerId ||
+      view.phase === 'roundFinished' ||
+      view.phase === 'gameFinished'
+    ) {
+      return;
+    }
+    this.othersThinking.set(true);
+    try {
+      const finalView = await this.#api.waitForOthers();
+      this.game.set(finalView);
+    } catch (err) {
+      this.error.set(err instanceof Error ? err.message : String(err));
+    } finally {
+      this.othersThinking.set(false);
+    }
+  }
+
+  /**
+   * Single-flight gate around every Tauri round-trip. After a successful
+   * command, automatically triggers `#runWaitForOthers` if other players
+   * need to act.
    */
   async #run(operation: () => Promise<LocalGameViewModel>): Promise<void> {
     if (this.isLoading()) {
@@ -175,13 +239,19 @@ export class LocalGameStore {
     }
     this.error.set(null);
     this.isLoading.set(true);
+    let succeeded = false;
+    let view: LocalGameViewModel | null = null;
     try {
-      const view = await operation();
+      view = await operation();
       this.game.set(view);
+      succeeded = true;
     } catch (err) {
       this.error.set(err instanceof Error ? err.message : String(err));
     } finally {
       this.isLoading.set(false);
+    }
+    if (succeeded && view !== null) {
+      void this.#runWaitForOthers();
     }
   }
 }

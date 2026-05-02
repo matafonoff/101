@@ -1,7 +1,14 @@
 [workspace]
 members = [
+  "apps/mobile-tauri/src-tauri",
+  "apps/game101-server",
   "crates/game101-core",
   "crates/game101-bots",
-  "apps/mobile-tauri/src-tauri",
+  "crates/game101-protocol",
+  "crates/game101-transport",
+  "crates/game101-server-core",
+  "crates/game101-storage",
+  "crates/game101-redis",
+  "crates/game101-orchestrator",
 ]
 resolver = "2"

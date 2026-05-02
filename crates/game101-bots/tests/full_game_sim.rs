@@ -100,7 +100,11 @@ fn run_one_game(seed: u64) {
         .map(|(id, diff)| (*id, create_bot_memory(*diff)))
         .collect();
 
-    let rules = Rules::default();
+    // Long-run harness: keep ten reversing enabled so this suite continues to
+    // stress the direction-flip paths; `Rules::default()` for live play leaves
+    // `ten_reverses_direction` false.
+    let mut rules = Rules::default();
+    rules.ten_reverses_direction = true;
     let mut rng = StdRng::seed_from_u64(seed);
 
     let opts = NewGameOptions {
@@ -143,7 +147,7 @@ fn run_one_game(seed: u64) {
         let strategy = create_bot_strategy(diff);
         let mem = memories.get_mut(&current_id).expect("memory present");
         let cmd = strategy
-            .choose_command(&view, mem, &rules)
+            .choose_command(&view, mem, &rules, &mut rng)
             .unwrap_or_else(|err| panic!("seed={seed} bot {diff:?} choose_command failed: {err:?}"));
 
         let events = handle_command(&state, cmd, &rules, &mut rng)

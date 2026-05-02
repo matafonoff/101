@@ -2,10 +2,12 @@ import { TestBed } from '@angular/core/testing';
 
 import { LocalGameApi } from '../api/local-game.api';
 import type {
+  BotDifficulty,
   CardModel,
   CreateLocalGameRequest,
   LocalGameViewModel,
   Suit,
+  TurnStatusModel,
 } from '../models';
 
 import { LocalGameStore } from './local-game.store';
@@ -18,6 +20,7 @@ const card = (id: string, suit: Suit = 'hearts'): CardModel => {
 };
 
 const baseView = (overrides: Partial<LocalGameViewModel> = {}): LocalGameViewModel => {
+  const top = card('top');
   return {
     players: [
       {
@@ -28,6 +31,8 @@ const baseView = (overrides: Partial<LocalGameViewModel> = {}): LocalGameViewMod
         cardsCount: 4,
         totalScore: 0,
         botDifficulty: null,
+        avatarUrl: null,
+        readyForNextRound: false,
       },
       {
         id: bot,
@@ -37,22 +42,30 @@ const baseView = (overrides: Partial<LocalGameViewModel> = {}): LocalGameViewMod
         cardsCount: 4,
         totalScore: 0,
         botDifficulty: 'intermediate',
+        avatarUrl: null,
+        readyForNextRound: false,
       },
     ],
     currentPlayerId: human,
     yourPlayerId: human,
-    topDiscard: card('top'),
+    topDiscard: top,
+    discardStack: [top],
     declaredSuit: null,
     phase: 'normal',
     yourHand: [card('h1'), card('h2', 'spades')],
     canEndTurn: false,
+    canDraw: true,
     roundNumber: 1,
     lastEvents: [],
     roundWinnerId: null,
     gameWinnerId: null,
+    revealedHandsAtRoundEnd: null,
     ...overrides,
   };
 };
+
+/** Noop unsubscribe returned by stub event subscriptions. */
+const noop = () => {};
 
 class FakeLocalGameApi extends LocalGameApi {
   public lastCreate: CreateLocalGameRequest | null = null;
@@ -60,7 +73,25 @@ class FakeLocalGameApi extends LocalGameApi {
   public drawCount = 0;
   public endCount = 0;
   public nextRoundCount = 0;
+  public waitForOthersCount = 0;
+  public keepActiveCount = 0;
   public nextResult: LocalGameViewModel | Error = baseView();
+
+  private playerActionCb: ((view: LocalGameViewModel) => void) | null = null;
+
+  public override subscribePlayerAction(cb: (view: LocalGameViewModel) => void): () => void {
+    this.playerActionCb = cb;
+    return noop;
+  }
+
+  /** Simulate a Tauri push (`game101-local-game-player-action`). */
+  public emitPlayerAction(view: LocalGameViewModel): void {
+    this.playerActionCb?.(view);
+  }
+
+  public override subscribeTurnStatus(_cb: (status: TurnStatusModel) => void): () => void {
+    return noop;
+  }
 
   public override async createLocalGame(
     request: CreateLocalGameRequest,
@@ -92,6 +123,16 @@ class FakeLocalGameApi extends LocalGameApi {
     return this.#yield();
   }
 
+  public override async keepActive(): Promise<LocalGameViewModel> {
+    this.keepActiveCount += 1;
+    return this.#yield();
+  }
+
+  public override async waitForOthers(): Promise<LocalGameViewModel> {
+    this.waitForOthersCount += 1;
+    return this.#yield();
+  }
+
   #yield(): LocalGameViewModel {
     if (this.nextResult instanceof Error) {
       throw this.nextResult;
@@ -99,6 +140,8 @@ class FakeLocalGameApi extends LocalGameApi {
     return this.nextResult;
   }
 }
+
+const TWO_BOTS: readonly BotDifficulty[] = ['intermediate', 'intermediate'];
 
 const setup = (): { store: LocalGameStore; api: FakeLocalGameApi } => {
   const api = new FakeLocalGameApi();
@@ -118,16 +161,16 @@ describe('LocalGameStore', () => {
     expect(store.isYourTurn()).toBe(false);
   });
 
-  it('createGame forwards botCount and stores the view', async () => {
+  it('createGame forwards difficulties and botCount to the API', async () => {
     const { store, api } = setup();
     api.nextResult = baseView();
-
-    await store.createGame(3);
+    const diffs: readonly BotDifficulty[] = ['pro', 'intermediate', 'dummy'];
+    await store.createGame(diffs);
 
     expect(api.lastCreate).toEqual({
       humanPlayerName: 'You',
       botCount: 3,
-      botDifficulties: undefined,
+      botDifficulties: diffs,
       stakeTier: undefined,
     });
     expect(store.game()).not.toBeNull();
@@ -135,11 +178,10 @@ describe('LocalGameStore', () => {
     expect(store.isYourTurn()).toBe(true);
   });
 
-  it('passes optional difficulties and stake to the API', async () => {
+  it('passes optional humanPlayerName and stake to the API', async () => {
     const { store, api } = setup();
-    await store.createGame(2, {
+    await store.createGame(['pro', 'intermediate'], {
       humanPlayerName: 'Alice',
-      botDifficulties: ['pro', 'intermediate'],
       stakeTier: 'high',
     });
 
@@ -176,7 +218,7 @@ describe('LocalGameStore', () => {
   it('captures errors thrown by the API', async () => {
     const { store, api } = setup();
     api.nextResult = new Error('boom');
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.game()).toBeNull();
     expect(store.error()).toBe('boom');
     expect(store.isLoading()).toBe(false);
@@ -185,26 +227,61 @@ describe('LocalGameStore', () => {
   it('mustCoverEight reflects phase', async () => {
     const { store, api } = setup();
     api.nextResult = baseView({ phase: 'mustCoverOwnEight' });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.mustCoverEight()).toBe(true);
+  });
+
+  it('isHumanEliminated is true when your seat is eliminated', async () => {
+    const { store, api } = setup();
+    api.nextResult = baseView({
+      phase: 'roundFinished',
+      roundWinnerId: bot,
+      players: [
+        {
+          id: human,
+          displayName: 'You',
+          kind: 'human',
+          status: 'eliminated',
+          cardsCount: 0,
+          totalScore: 101,
+          botDifficulty: null,
+          avatarUrl: null,
+          readyForNextRound: false,
+        },
+        {
+          id: bot,
+          displayName: 'Bot 1',
+          kind: 'bot',
+          status: 'active',
+          cardsCount: 4,
+          totalScore: 0,
+          botDifficulty: 'intermediate',
+          avatarUrl: null,
+          readyForNextRound: false,
+        },
+      ],
+    });
+    await store.createGame(TWO_BOTS);
+    expect(store.isHumanEliminated()).toBe(true);
+    expect(store.canConfirmNextRound()).toBe(false);
   });
 
   it('canStartNextRound when round is finished, canStartNewGame on game finish', async () => {
     const { store, api } = setup();
     api.nextResult = baseView({ phase: 'roundFinished', roundWinnerId: bot });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.canStartNextRound()).toBe(true);
     expect(store.canStartNewGame()).toBe(false);
 
     api.nextResult = baseView({ phase: 'gameFinished', gameWinnerId: bot });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.canStartNewGame()).toBe(true);
   });
 
   it('roundWinner resolves the player that just won the round', async () => {
     const { store, api } = setup();
     api.nextResult = baseView({ phase: 'roundFinished', roundWinnerId: bot });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.roundWinner()?.id).toBe(bot);
     expect(store.roundWinner()?.displayName).toBe('Bot 1');
     expect(store.gameWinner()).toBeNull();
@@ -213,7 +290,7 @@ describe('LocalGameStore', () => {
   it('gameWinner resolves the player that just won the game', async () => {
     const { store, api } = setup();
     api.nextResult = baseView({ phase: 'gameFinished', gameWinnerId: human });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.gameWinner()?.id).toBe(human);
     expect(store.gameWinner()?.displayName).toBe('You');
     expect(store.roundWinner()).toBeNull();
@@ -222,7 +299,7 @@ describe('LocalGameStore', () => {
   it('roundWinner and gameWinner are null while a round is in progress', async () => {
     const { store, api } = setup();
     api.nextResult = baseView({ phase: 'normal' });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.roundWinner()).toBeNull();
     expect(store.gameWinner()).toBeNull();
   });
@@ -230,7 +307,7 @@ describe('LocalGameStore', () => {
   it('roundWinner returns null when the id is unknown to the seat list', async () => {
     const { store, api } = setup();
     api.nextResult = baseView({ phase: 'roundFinished', roundWinnerId: 'ghost' });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.roundWinner()).toBeNull();
   });
 
@@ -243,14 +320,14 @@ describe('LocalGameStore', () => {
         { type: 'directionChanged', newDirection: 'counterClockwise' },
       ],
     });
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.direction()).toBe('counterClockwise');
   });
 
   it('reset clears game and error', async () => {
     const { store, api } = setup();
     api.nextResult = new Error('boom');
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     expect(store.error()).toBe('boom');
 
     store.reset();
@@ -261,7 +338,7 @@ describe('LocalGameStore', () => {
   it('dismissError clears the error message but keeps the game', async () => {
     const { store, api } = setup();
     api.nextResult = baseView();
-    await store.createGame(2);
+    await store.createGame(TWO_BOTS);
     api.nextResult = new Error('nope');
     await store.drawCard();
     expect(store.error()).toBe('nope');
@@ -288,7 +365,7 @@ describe('LocalGameStore', () => {
       return slow;
     };
 
-    const inflight = store.createGame(2);
+    const inflight = store.createGame(TWO_BOTS);
     expect(store.isLoading()).toBe(true);
 
     api.nextResult = baseView({ phase: 'normal' });

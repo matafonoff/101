@@ -1,0 +1,139 @@
+syntax = "proto3";
+package game101.room;
+
+import "game101/common.proto";
+import "game101/user.proto";
+
+enum RoomVisibility {
+  ROOM_VISIBILITY_UNSPECIFIED = 0;
+  ROOM_VISIBILITY_PUBLIC = 1;
+  ROOM_VISIBILITY_PRIVATE = 2;
+}
+
+enum RoomStatus {
+  ROOM_STATUS_UNSPECIFIED = 0;
+  ROOM_STATUS_WAITING = 1;
+  ROOM_STATUS_IN_GAME = 2;
+  ROOM_STATUS_FINISHED = 3;
+  // Host has initiated a match; players must confirm readiness before the game starts.
+  ROOM_STATUS_READY_CHECK = 4;
+}
+
+message RoomConfig {
+  RoomVisibility visibility = 1;
+  uint32 max_players = 2;
+  optional string password = 3;
+}
+
+// A single seat in the room. Intentionally omits hand cards — hands are server-only.
+message RoomSeat {
+  uint32 seat_index = 1;
+  game101.common.UserId user_id = 2;
+  string display_name = 3;
+  bool is_bot = 4;
+  bool is_spectator = 5;
+  int32 total_score = 6;
+  bool is_eliminated = 7;
+  // True once the player has confirmed readiness during the ready-check phase.
+  bool is_ready = 8;
+  // Internal game-engine player UUID; present only while a game is in progress.
+  // Allows clients to correlate game-event player IDs with seat display names.
+  optional string player_uuid = 9;
+}
+
+// Snapshot safe to send to any participant. Does NOT include any player's hand.
+message RoomSnapshot {
+  game101.common.RoomId room_id = 1;
+  RoomConfig config = 2;
+  RoomStatus status = 3;
+  repeated RoomSeat seats = 4;
+  game101.common.UserId host_user_id = 5;
+  optional game101.common.GameId active_game_id = 6;
+  game101.common.Revision revision = 7;
+  // Unix epoch millis when the ready-check phase expires. Present only during ready-check.
+  optional int64 ready_check_deadline_ms = 8;
+}
+
+// --- Lobby RPC ---
+
+message CreateRoomRequest {
+  RoomConfig config = 1;
+}
+
+message CreateRoomResponse {
+  game101.common.RoomId room_id = 1;
+  RoomSnapshot snapshot = 2;
+}
+
+message ListPublicRoomsRequest {
+  uint32 limit = 1;
+  optional string cursor = 2;
+}
+
+message ListPublicRoomsResponse {
+  repeated RoomSnapshot rooms = 1;
+  optional string next_cursor = 2;
+}
+
+message JoinRoomRequest {
+  game101.common.RoomId room_id = 1;
+  bool as_spectator = 2;
+  optional string password = 3;
+  optional uint32 seat_index = 4;
+}
+
+message LeaveRoomRequest {
+  game101.common.RoomId room_id = 1;
+}
+
+// Host-only: begin the match when the room is waiting and at least two players are seated.
+message StartRoomGameRequest {
+  game101.common.RoomId room_id = 1;
+}
+
+// Player confirms readiness during the ready-check phase.
+message SetReadyRequest {
+  game101.common.RoomId room_id = 1;
+}
+
+// Player signals readiness to start the next round (sent after RoundFinished).
+message ConfirmNextRoundRequest {
+  game101.common.RoomId room_id = 1;
+}
+
+message SubscribeRoomRequest {
+  game101.common.RoomId room_id = 1;
+}
+
+// --- Room events (pub/sub) ---
+
+message PlayerJoinedRoom {
+  game101.common.UserId user_id = 1;
+  string display_name = 2;
+  bool as_spectator = 3;
+}
+
+message PlayerLeftRoom {
+  game101.common.UserId user_id = 1;
+}
+
+message GameStarted {
+  game101.common.GameId game_id = 1;
+}
+
+message GameEnded {
+  game101.common.GameId game_id = 1;
+  optional game101.common.UserId winner_user_id = 2;
+}
+
+message RoomEvent {
+  game101.common.RoomId room_id = 1;
+  game101.common.Revision revision = 2;
+
+  oneof event {
+    PlayerJoinedRoom player_joined = 10;
+    PlayerLeftRoom player_left = 11;
+    GameStarted game_started = 20;
+    GameEnded game_ended = 21;
+  }
+}

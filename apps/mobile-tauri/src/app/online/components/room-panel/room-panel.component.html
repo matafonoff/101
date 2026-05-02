@@ -1,0 +1,81 @@
+<section class="room-panel">
+  @if (_room.activeRoom(); as room) {
+    <div class="room-panel__header">
+      <h2>{{ 'online.room.title' | transloco: { roomId: room.roomId } }}</h2>
+      <span class="room-panel__status">{{ 'online.room.status.' + room.status | transloco }}</span>
+      <button (click)="_onLeave()">{{ 'online.room.leave' | transloco }}</button>
+    </div>
+
+    <div class="room-panel__info">
+      <span>{{ 'online.room.seats' | transloco }}: {{ room.seatCount }}</span>
+      <span>{{ 'online.room.host' | transloco }}: {{ room.hostUserId }}</span>
+      @if (_isHost()) {
+        <span class="room-panel__host-badge">{{ 'online.room.youAreHost' | transloco }}</span>
+      }
+    </div>
+
+    <ul class="room-panel__seat-list">
+      @for (seat of room.seats; track seat.seatIndex) {
+        <li>
+          <strong>#{{ seat.seatIndex }}</strong>
+          @if (seat.userId) {
+            <span>{{ seat.displayName }}</span>
+            @if (room.status === RoomStatus.Waiting || room.status === RoomStatus.ReadyCheck) {
+              @if (seat.isReady) {
+                <span class="room-panel__ready-badge room-panel__ready-badge--ready">{{ 'online.room.ready' | transloco }}</span>
+              } @else {
+                <span class="room-panel__ready-badge room-panel__ready-badge--waiting">{{ 'online.room.notReady' | transloco }}</span>
+              }
+            }
+          } @else {
+            <span>—</span>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (_room.error()) {
+      <p class="room-panel__error">{{ _room.error() }}</p>
+    }
+    @if (_game.error()) {
+      <p class="room-panel__error">{{ _game.error() }}</p>
+    }
+
+    @if (room.status === RoomStatus.Waiting) {
+      @if (!_currentUserIsReady()) {
+        <div class="room-panel__ready-check">
+          <button type="button" (click)="_onSetReady()" [disabled]="_room.isLoading()">
+            {{ 'online.room.setReady' | transloco }}
+          </button>
+        </div>
+      }
+      @if (_isHost() && _allPlayersReady()) {
+        <div class="room-panel__start">
+          <button type="button" (click)="_onStartGame()" [disabled]="_room.isLoading()">
+            {{ 'online.room.startGame' | transloco }}
+          </button>
+        </div>
+      }
+      @if (_isHost() && room.seatCount < 2) {
+        <p class="room-panel__hint">{{ 'online.room.needPlayersToStart' | transloco }}</p>
+      }
+    }
+
+    @if (room.status === RoomStatus.ReadyCheck) {
+      <div class="room-panel__ready-check">
+        <p class="room-panel__countdown">{{ 'online.room.readyCountdown' | transloco: { sec: _countdown() } }}</p>
+        @if (!_currentUserIsReady()) {
+          <button type="button" (click)="_onSetReady()" [disabled]="_room.isLoading()">
+            {{ 'online.room.setReady' | transloco }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (_game.isInGame()) {
+      <app-game-table />
+    }
+  } @else {
+    <p>{{ 'online.room.notInRoom' | transloco }}</p>
+  }
+</section>

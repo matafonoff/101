@@ -1,0 +1,73 @@
+.discard-fan {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+.discard-fan__peek {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 0.35rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+  &:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+}
+
+.discard-fan__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.discard-fan__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: rgba(20, 15, 10, 0.45);
+  cursor: pointer;
+}
+
+.discard-fan__fan {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 7.5rem;
+  padding: 0.5rem 1.5rem 1rem;
+}
+
+.discard-fan__slot {
+  position: absolute;
+  left: 50%;
+  bottom: 0.75rem;
+  width: 3.5rem;
+  margin-left: -1.75rem;
+  transform-origin: bottom center;
+  pointer-events: none;
+}
+
+.discard-fan__collapse {
+  position: relative;
+  z-index: 2;
+  margin-top: 0.5rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  border-radius: 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(40, 32, 26, 0.85);
+  color: #f5f0e8;
+  cursor: pointer;
+}

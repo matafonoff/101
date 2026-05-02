@@ -1,0 +1,40 @@
+<div class="online-panel">
+  <div class="online-panel__header" [attr.data-status]="_conn.status()">
+    <h2 class="online-panel__title">{{ ('online.tabs.' + _activeTab()) | transloco }}</h2>
+    <div class="online-panel__status">
+      <span class="online-panel__status-dot"></span>
+      <span class="online-panel__status-label">{{ ('online.status.' + _conn.status()) | transloco }}</span>
+      @if (_conn.isReconnecting()) {
+        <span class="online-panel__reconnect-badge">
+          {{ 'online.reconnectAttempt' | transloco: { attempt: _conn.reconnectAttempt() } }}
+        </span>
+      }
+    </div>
+  </div>
+
+  @if (_room.isInRoom()) {
+    <div class="online-panel__content online-panel__content--room">
+      <app-room-panel />
+    </div>
+  } @else {
+    <nav class="online-panel__tabs">
+      <button
+        class="online-panel__tab"
+        [class.online-panel__tab--active]="_activeTab() === 'lobby'"
+        (click)="_setTab('lobby')"
+      >{{ 'online.tabs.lobby' | transloco }}</button>
+      <button
+        class="online-panel__tab"
+        [class.online-panel__tab--active]="_activeTab() === 'friends'"
+        (click)="_setTab('friends')"
+      >{{ 'online.tabs.friends' | transloco }}</button>
+    </nav>
+
+    <div class="online-panel__content">
+      @switch (_activeTab()) {
+        @case ('lobby') { <app-lobby-panel /> }
+        @case ('friends') { <app-friends-panel /> }
+      }
+    </div>
+  }
+</div>

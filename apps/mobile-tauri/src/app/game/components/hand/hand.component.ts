@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
 
 import { requiresSuitChoice } from '../../models';
 import type { CardModel, Suit } from '../../models';
@@ -15,7 +16,7 @@ import { SuitPickerDialogComponent } from '../suit-picker-dialog/suit-picker-dia
 @Component({
   selector: 'app-hand',
   standalone: true,
-  imports: [CardComponent, SuitPickerDialogComponent],
+  imports: [CardComponent, SuitPickerDialogComponent, TranslocoPipe],
   templateUrl: './hand.component.html',
   styleUrl: './hand.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +50,11 @@ export class HandComponent {
       return;
     }
     if (requiresSuitChoice(card)) {
+      const hand = this.#store.game()?.yourHand ?? [];
+      if (hand.length === 1) {
+        await this.#store.playCard(card);
+        return;
+      }
       this.#pendingQueen.set(card);
       return;
     }

@@ -1,9 +1,14 @@
 @if (open()) {
-  <div class="suit-picker-dialog" role="dialog" aria-modal="true" aria-label="Choose suit">
+  <div
+    class="suit-picker-dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'suitPicker.aria' | transloco"
+  >
     <div class="suit-picker-dialog__panel">
-      <h3 class="suit-picker-dialog__title">Choose suit</h3>
+      <h3 class="suit-picker-dialog__title">{{ 'suitPicker.title' | transloco }}</h3>
       <div class="suit-picker-dialog__grid">
-        @for (option of _options; track option.suit) {
+        @for (option of _options(); track option.suit) {
           <button
             type="button"
             class="suit-picker-dialog__option"
@@ -11,12 +16,12 @@
             (click)="_onPick(option.suit)"
           >
             <span class="suit-picker-dialog__glyph">{{ option.glyph }}</span>
-            <span class="suit-picker-dialog__label">{{ option.suit }}</span>
+            <span class="suit-picker-dialog__label">{{ option.labelKey | transloco }}</span>
           </button>
         }
       </div>
       <button type="button" class="suit-picker-dialog__cancel" (click)="_onCancel()">
-        Cancel
+        {{ 'suitPicker.cancel' | transloco }}
       </button>
     </div>
   </div>

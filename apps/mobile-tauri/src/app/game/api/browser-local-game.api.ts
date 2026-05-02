@@ -39,4 +39,12 @@ export class BrowserLocalGameApi extends LocalGameApi {
   public override startNextRound(): Promise<LocalGameViewModel> {
     return Promise.reject(new Error(RUNTIME_REQUIRED));
   }
+
+  public override keepActive(): Promise<LocalGameViewModel> {
+    return Promise.reject(new Error(RUNTIME_REQUIRED));
+  }
+
+  public override waitForOthers(): Promise<LocalGameViewModel> {
+    return Promise.reject(new Error(RUNTIME_REQUIRED));
+  }
 }

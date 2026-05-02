@@ -1,0 +1,26 @@
+{
+  // Mutual TLS server (listener) configuration.
+  // Corresponds to SecureTransportMode::MutualTls on the server side.
+  // Copy to config/zenoh/server.mtls.json5 and fill in paths (do not commit).
+  listen: {
+    endpoints: [
+      "tls/0.0.0.0:7447"
+    ]
+  },
+  transport: {
+    link: {
+      tls: {
+        server_certificate: ".dev-certs/server-cert.pem",
+        server_private_key: ".dev-certs/server-key.pem",
+        // Require clients to present a certificate signed by this CA.
+        root_ca_certificate: ".dev-certs/ca-cert.pem",
+        client_auth: true
+      }
+    }
+  },
+  scouting: {
+    multicast: {
+      enabled: false
+    }
+  }
+}

@@ -1,9 +1,25 @@
 <main class="app">
-  <h1 class="app__title">Game 101</h1>
-
-  @if (_hasGame()) {
-    <app-game-table />
+  @if (!_shellReady()) {
+    <p class="app__boot">{{ 'app.boot.checkingServer' | transloco }}</p>
   } @else {
-    <app-start-local-game />
+  <header class="app__header">
+    <h1 class="app__title">{{ 'app.title' | transloco }}</h1>
+
+    <label class="app__lang">
+      <span class="app__lang-label">{{ 'app.lang.switch' | transloco }}</span>
+      <select class="app__lang-select" (change)="_onLangChange($event)">
+        @for (code of _langCodesSorted; track code) {
+          <option [value]="code" [selected]="code === _activeLang()">{{ _langAutonym(code) }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+    <div class="app__body">
+      <app-online-panel />
+      @if (_localGame()) {
+        <app-game-table />
+      }
+    </div>
   }
 </main>

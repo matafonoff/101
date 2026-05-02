@@ -1,9 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 
-import { SuitPickerDialogComponent } from './suit-picker-dialog.component';
+import { provideTestI18n } from '../../../core/i18n/test-i18n.providers';
 import type { Suit } from '../../models';
 
+import { SuitPickerDialogComponent } from './suit-picker-dialog.component';
+
 describe('SuitPickerDialogComponent', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [...provideTestI18n()],
+    });
+  });
+
   it('does not render markup when closed', () => {
     const fixture = TestBed.createComponent(SuitPickerDialogComponent);
     fixture.componentRef.setInput('open', false);

@@ -1,0 +1,29 @@
+# Build artifacts
+target/
+
+# Angular / Node
+apps/mobile-tauri/node_modules/
+apps/mobile-tauri/dist/
+apps/mobile-tauri/.angular/
+apps/mobile-tauri/public/
+apps/mobile-tauri/src/
+apps/mobile-tauri/package-lock.json
+apps/mobile-tauri/package.json
+
+# Keep only Rust subproject from mobile workspace member.
+apps/mobile-tauri/src-tauri/target/
+
+# Dev certificates (mounted at runtime if needed)
+.dev-certs/
+
+# Git & IDE
+.git/
+.gitignore
+.cursor/
+*.md
+docs/
+
+# Environment files — never bake secrets into the image
+.env
+.env.*
+!.env.example

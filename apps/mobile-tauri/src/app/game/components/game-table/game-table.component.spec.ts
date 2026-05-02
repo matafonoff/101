@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { provideTestI18n } from '../../../core/i18n/test-i18n.providers';
 import { LocalGameStore } from '../../store/local-game.store';
 import { FakeLocalGameStore, makeView } from '../../testing/test-utils';
 
@@ -8,7 +9,7 @@ import { GameTableComponent } from './game-table.component';
 const setup = () => {
   const store = new FakeLocalGameStore();
   TestBed.configureTestingModule({
-    providers: [{ provide: LocalGameStore, useValue: store }],
+    providers: [{ provide: LocalGameStore, useValue: store }, ...provideTestI18n()],
   });
   const fixture = TestBed.createComponent(GameTableComponent);
   return { fixture, store };

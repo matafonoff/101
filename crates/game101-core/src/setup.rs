@@ -291,11 +291,12 @@ fn apply_opening_effects<R: Rng + ?Sized>(
             state.current_player_id = state.dealer_id;
         }
         Rank::Queen => {
-            state.declared_suit = Some(opening.suit);
-            events.push(GameEvent::SuitDeclared {
-                player_id: state.dealer_id,
-                suit: opening.suit,
-            });
+            // Opening queen: the first player gets to choose the suit by playing any card
+            // that naturally matches (queen.suit is the implicit active suit via can_cover),
+            // or by playing their own queen to declare a different suit.
+            // We do NOT auto-declare to avoid a confusing UI experience.
+            // The implicit effective suit (via can_cover: declared_suit.unwrap_or(top.suit))
+            // is still the queen's own suit — no extra enforcement needed.
             let next_idx = next_active_index(&state.players, dealer_idx, state.direction);
             state.current_player_id = state.players[next_idx].id;
         }
@@ -609,26 +610,32 @@ mod tests {
     }
 
     #[test]
-    fn opening_queen_declares_own_suit() {
+    fn opening_queen_no_auto_declare() {
+        // Opening queen no longer auto-declares its own suit; the effective suit
+        // is still the queen's own suit via can_cover, but no SuitDeclared event
+        // is emitted and declared_suit stays None so the client can show it correctly.
         let opening = card(Suit::Spades, Rank::Queen);
         let deck = ordered_deck(opening, three_player_deal_size(), 0);
         let opts = three_player_options(None);
         let mut rng = seeded_rng();
         let (state, events) = deal_round(opts, deck, &mut rng).expect("ok");
 
-        assert_eq!(state.declared_suit, Some(Suit::Spades));
+        assert_eq!(state.declared_suit, None);
         assert_eq!(state.current_player_id, pid(2));
-        assert!(events.iter().any(|e| matches!(
-            e,
-            GameEvent::SuitDeclared { player_id, suit } if *player_id == pid(1) && *suit == Suit::Spades
-        )));
+        assert!(!events.iter().any(|e| matches!(e, GameEvent::SuitDeclared { .. })));
     }
 
     #[test]
     fn opening_ten_reverses_when_enabled() {
         let opening = card(Suit::Hearts, Rank::Ten);
         let deck = ordered_deck(opening, three_player_deal_size(), 0);
-        let opts = three_player_options(None);
+        let mut rules = Rules::default();
+        rules.ten_reverses_direction = true;
+        let opts = options(
+            vec![np(pid(1), "P1"), np(pid(2), "P2"), np(pid(3), "P3")],
+            None,
+            rules,
+        );
         let mut rng = seeded_rng();
         let (state, events) = deal_round(opts, deck, &mut rng).expect("ok");
 
@@ -644,13 +651,7 @@ mod tests {
     fn opening_ten_does_nothing_when_disabled() {
         let opening = card(Suit::Hearts, Rank::Ten);
         let deck = ordered_deck(opening, three_player_deal_size(), 0);
-        let mut rules = Rules::default();
-        rules.ten_reverses_direction = false;
-        let opts = options(
-            vec![np(pid(1), "P1"), np(pid(2), "P2"), np(pid(3), "P3")],
-            None,
-            rules,
-        );
+        let opts = three_player_options(None);
         let mut rng = seeded_rng();
         let (state, events) = deal_round(opts, deck, &mut rng).expect("ok");
 

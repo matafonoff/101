@@ -37,10 +37,18 @@ export type GameEventModel =
       readonly roundId: string;
     }
   | {
+      readonly type: 'roundHandsSnapshot';
+      readonly seats: readonly {
+        readonly playerId: string;
+        readonly cards: readonly CardModel[];
+      }[];
+    }
+  | {
       readonly type: 'scoreApplied';
       readonly playerId: string;
       readonly delta: number;
       readonly total: number;
     }
   | { readonly type: 'playerEliminated'; readonly playerId: string }
+  | { readonly type: 'playerKickedAfk'; readonly playerId: string }
   | { readonly type: 'gameFinished'; readonly winnerId: string };

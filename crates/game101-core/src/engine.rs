@@ -4,7 +4,7 @@ use crate::card::{Card, CardId, Rank, Suit};
 use crate::command::GameCommand;
 use crate::deck::shuffle_deck;
 use crate::error::GameError;
-use crate::event::GameEvent;
+use crate::event::{GameEvent, SeatHandSnapshot};
 use crate::player::{PlayerId, PlayerStatus};
 use crate::rules::Rules;
 use crate::scoring::{apply_total_score_rule, finish_bonus, hand_score, ScoreRuleResult};
@@ -59,6 +59,12 @@ pub fn handle_command<R: Rng + ?Sized>(
         }
         GameCommand::EndTurn { player_id } => {
             handle_end_turn(&mut sim, &mut events, player_id)?;
+        }
+        GameCommand::KickPlayerAfk { player_id } => {
+            handle_kick_player_afk(&mut sim, &mut events, player_id, rng)?;
+        }
+        GameCommand::ForfeitDisconnectedSeat { player_id } => {
+            handle_forfeit_disconnected_seat(&mut sim, &mut events, player_id, rng)?;
         }
     }
 
@@ -140,6 +146,7 @@ pub fn apply_event(state: &mut GameState, event: &GameEvent) -> Result<(), GameE
                 winner_id: *winner_id,
             };
         }
+        GameEvent::RoundHandsSnapshot { .. } => {}
         GameEvent::ScoreApplied { player_id, total, .. } => {
             let player = state
                 .player_mut(*player_id)
@@ -162,6 +169,44 @@ pub fn apply_event(state: &mut GameState, event: &GameEvent) -> Result<(), GameE
             // `start_next_round`, and the next round's deal replaces the
             // pile entirely.
             state.discard_pile.extend(folded);
+        }
+        GameEvent::PlayerKickedAfk {
+            player_id,
+            returned_cards,
+            resume_as_current,
+        } => {
+            let mut sorted_hand: Vec<CardId> = state
+                .player(*player_id)
+                .ok_or(GameError::PlayerNotFound(*player_id))?
+                .hand
+                .iter()
+                .map(|c| c.id)
+                .collect();
+            let mut sorted_ret: Vec<CardId> = returned_cards.iter().map(|c| c.id).collect();
+            sorted_hand.sort_by_key(|id| id.0);
+            sorted_ret.sort_by_key(|id| id.0);
+            if sorted_hand != sorted_ret {
+                return Err(GameError::InvariantViolation("afk_kick_cards"));
+            }
+
+            {
+                let player = state
+                    .player_mut(*player_id)
+                    .ok_or(GameError::PlayerNotFound(*player_id))?;
+                player.status = PlayerStatus::Eliminated;
+                player.hand.clear();
+            }
+
+            state.discard_pile.extend(returned_cards.iter().cloned());
+
+            state.phase = TurnPhase::Normal;
+            state.current_player_id = *resume_as_current;
+            state.drawn_cards_this_turn = 0;
+            if let Some(top) = state.discard_pile.last() {
+                if top.rank != Rank::Queen {
+                    state.declared_suit = None;
+                }
+            }
         }
         GameEvent::GameFinished { winner_id, .. } => {
             state.phase = TurnPhase::GameFinished {
@@ -282,7 +327,10 @@ fn handle_play_card<R: Rng + ?Sized>(
     }
 
     let is_queen = card.rank == Rank::Queen;
-    if is_queen && command_declared_suit.is_none() {
+    // Queen as the only remaining card ends the round — no next player needs a declared suit.
+    let queen_finishes_round = is_queen && sim.players[player_idx].hand.len() == 1;
+
+    if is_queen && command_declared_suit.is_none() && !queen_finishes_round {
         return Err(GameError::MustChooseSuit);
     }
     if !is_queen && command_declared_suit.is_some() {
@@ -328,7 +376,7 @@ fn handle_play_card<R: Rng + ?Sized>(
             events,
             GameEvent::TurnSkipped { player_id: next_id },
         )?;
-    } else if is_queen {
+    } else if is_queen && !queen_finishes_round {
         let suit = command_declared_suit.expect("queen w/o declared_suit was rejected above");
         emit_and_apply(
             sim,
@@ -412,6 +460,23 @@ fn finalize_round(
         sim,
         events,
         GameEvent::RoundFinished { winner_id, round_id },
+    )?;
+
+    let seat_snapshots: Vec<SeatHandSnapshot> = sim
+        .players
+        .iter()
+        .filter(|p| p.status == PlayerStatus::Active)
+        .map(|p| SeatHandSnapshot {
+            player_id: p.id,
+            cards: p.hand.clone(),
+        })
+        .collect();
+    emit_and_apply(
+        sim,
+        events,
+        GameEvent::RoundHandsSnapshot {
+            seats: seat_snapshots,
+        },
     )?;
 
     let active_ids: Vec<PlayerId> = sim
@@ -506,6 +571,93 @@ fn handle_end_turn(
         events,
         GameEvent::TurnChanged { next_player_id },
     )?;
+    Ok(())
+}
+
+fn handle_forfeit_disconnected_seat<R: Rng + ?Sized>(
+    sim: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player_id: PlayerId,
+    rng: &mut R,
+) -> Result<(), GameError> {
+    ensure_in_play_phase(sim)?;
+
+    let player_idx = player_index(sim, player_id)?;
+    if sim.players[player_idx].status != PlayerStatus::Active {
+        return Err(GameError::InvalidMove);
+    }
+
+    if sim.current_player_id == player_id {
+        return handle_kick_player_afk(sim, events, player_id, rng);
+    }
+
+    emit_and_apply(sim, events, GameEvent::PlayerEliminated { player_id })?;
+
+    if sim.active_players_count() <= 1 {
+        let winner_id = sim
+            .players
+            .iter()
+            .filter(|p| p.status == PlayerStatus::Active)
+            .map(|p| p.id)
+            .next()
+            .ok_or(GameError::InvariantViolation("forfeit_no_winner"))?;
+        let last_card = *sim
+            .discard_pile
+            .last()
+            .ok_or(GameError::DeckEmptyInvariantBroken)?;
+        finalize_round(sim, events, winner_id, &last_card)?;
+    }
+
+    Ok(())
+}
+
+fn handle_kick_player_afk<R: Rng + ?Sized>(
+    sim: &mut GameState,
+    events: &mut Vec<GameEvent>,
+    player_id: PlayerId,
+    rng: &mut R,
+) -> Result<(), GameError> {
+    if sim.current_player_id != player_id {
+        return Err(GameError::NotPlayerTurn);
+    }
+    ensure_in_play_phase(sim)?;
+
+    let player_idx = player_index(sim, player_id)?;
+    if sim.players[player_idx].status != PlayerStatus::Active {
+        return Err(GameError::InvalidMove);
+    }
+
+    let mut returned_cards: Vec<Card> = sim.players[player_idx].hand.clone();
+    shuffle_deck(&mut returned_cards, rng);
+
+    let resume_as_current =
+        sim.players[next_active_index(&sim.players, player_idx, sim.direction)].id;
+
+    emit_and_apply(
+        sim,
+        events,
+        GameEvent::PlayerKickedAfk {
+            player_id,
+            returned_cards,
+            resume_as_current,
+        },
+    )?;
+
+    if sim.active_players_count() <= 1 {
+        let winner_id = sim
+            .players
+            .iter()
+            .filter(|p| p.status == PlayerStatus::Active)
+            .map(|p| p.id)
+            .next()
+            .ok_or(GameError::InvariantViolation("afk_no_winner"))?;
+        let last_card = *sim
+            .discard_pile
+            .last()
+            .ok_or(GameError::DeckEmptyInvariantBroken)?;
+        finalize_round(sim, events, winner_id, &last_card)?;
+    }
+
     Ok(())
 }
 
@@ -768,10 +920,10 @@ mod tests {
     }
 
     #[test]
-    fn queen_without_declared_suit_rejected() {
+    fn queen_without_declared_suit_rejected_when_not_finishing() {
         let q = card(Suit::Hearts, Rank::Queen);
         let state = three_player_fixture(
-            [vec![q.clone()], vec![], vec![]],
+            [vec![q.clone(), filler()], vec![], vec![]],
             card(Suit::Spades, Rank::Nine),
         )
         .build();
@@ -784,6 +936,41 @@ mod tests {
         assert_eq!(
             handle_command(&state, cmd, &Rules::default(), &mut rng).unwrap_err(),
             GameError::MustChooseSuit,
+        );
+    }
+
+    #[test]
+    fn queen_last_card_without_declared_suit_finishes_round() {
+        let q = card(Suit::Hearts, Rank::Queen);
+        let state = three_player_fixture(
+            [vec![q.clone()], vec![card(Suit::Clubs, Rank::Six)], vec![]],
+            card(Suit::Spades, Rank::Nine),
+        )
+        .build();
+        let mut rng = seeded_rng();
+        let events = handle_command(
+            &state,
+            GameCommand::PlayCard {
+                player_id: pid(1),
+                card_id: q.id,
+                declared_suit: None,
+            },
+            &Rules::default(),
+            &mut rng,
+        )
+        .expect("ok");
+
+        assert!(
+            events
+                .iter()
+                .any(|e| matches!(e, GameEvent::RoundFinished { winner_id, .. } if *winner_id == pid(1))),
+            "expected round to finish without suit choice"
+        );
+        assert!(
+            !events
+                .iter()
+                .any(|e| matches!(e, GameEvent::SuitDeclared { .. })),
+            "no SuitDeclared when queen ends the round"
         );
     }
 
@@ -1025,6 +1212,8 @@ mod tests {
         )
         .build();
         let mut rng = seeded_rng();
+        let mut rules = Rules::default();
+        rules.ten_reverses_direction = true;
         let events = handle_command(
             &state,
             GameCommand::PlayCard {
@@ -1032,7 +1221,7 @@ mod tests {
                 card_id: ten.id,
                 declared_suit: None,
             },
-            &Rules::default(),
+            &rules,
             &mut rng,
         )
         .expect("ok");
@@ -1054,8 +1243,6 @@ mod tests {
             card(Suit::Hearts, Rank::Nine),
         )
         .build();
-        let mut rules = Rules::default();
-        rules.ten_reverses_direction = false;
         let mut rng = seeded_rng();
         let events = handle_command(
             &state,
@@ -1064,7 +1251,7 @@ mod tests {
                 card_id: ten.id,
                 declared_suit: None,
             },
-            &rules,
+            &Rules::default(),
             &mut rng,
         )
         .expect("ok");
@@ -1647,10 +1834,10 @@ mod tests {
             current = next;
         }
 
-        // After 10 (covers 8 by suit), phase resets to Normal; ten reverses
-        // direction. With 2 players, the next active = opponent.
+        // After 10 (covers 8 by suit), phase resets to Normal; by default ten does
+        // not reverse direction — advance to the opponent clockwise.
         assert_eq!(current.phase, TurnPhase::Normal);
-        assert_eq!(current.direction, Direction::CounterClockwise);
+        assert_eq!(current.direction, Direction::Clockwise);
         assert_eq!(current.current_player_id, pid(2));
         // Filler keeps P1's hand from emptying so the round doesn't end here.
         assert_eq!(current.player(pid(1)).unwrap().hand.len(), 1);

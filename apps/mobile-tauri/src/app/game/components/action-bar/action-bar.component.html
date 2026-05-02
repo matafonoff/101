@@ -1,18 +1,22 @@
 <div class="action-bar">
-  <button
-    type="button"
-    class="action-bar__button action-bar__button--draw"
-    [disabled]="_drawDisabled()"
-    (click)="_onDraw()"
-  >
-    Draw
-  </button>
-  <button
-    type="button"
-    class="action-bar__button action-bar__button--end"
-    [disabled]="_endDisabled()"
-    (click)="_onEnd()"
-  >
-    End turn
-  </button>
+  @if (_drawVisible()) {
+    <button
+      type="button"
+      class="action-bar__button action-bar__button--draw"
+      [disabled]="_actionsDisabled()"
+      (click)="_onDraw()"
+    >
+      {{ 'actionBar.draw' | transloco }}
+    </button>
+  }
+  @if (_endVisible()) {
+    <button
+      type="button"
+      class="action-bar__button action-bar__button--end"
+      [disabled]="_actionsDisabled()"
+      (click)="_onEnd()"
+    >
+      {{ 'actionBar.endTurn' | transloco }}
+    </button>
+  }
 </div>

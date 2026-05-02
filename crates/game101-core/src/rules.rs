@@ -26,7 +26,7 @@ impl Default for Rules {
             six_penalty_draw: 1,
             seven_penalty_draw: 2,
             king_of_spades_penalty_draw: 4,
-            ten_reverses_direction: true,
+            ten_reverses_direction: false,
         }
     }
 }
@@ -36,7 +36,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_matches_siberian_rules() {
+    fn default_leaves_ten_not_reversing_direction() {
         let rules = Rules::default();
         assert_eq!(rules.target_score, 101);
         assert_eq!(rules.regular_hand_size, 4);
@@ -44,7 +44,7 @@ mod tests {
         assert_eq!(rules.six_penalty_draw, 1);
         assert_eq!(rules.seven_penalty_draw, 2);
         assert_eq!(rules.king_of_spades_penalty_draw, 4);
-        assert!(rules.ten_reverses_direction);
+        assert!(!rules.ten_reverses_direction);
     }
 
     #[test]

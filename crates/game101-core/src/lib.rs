@@ -16,7 +16,7 @@ pub use command::GameCommand;
 pub use deck::{create_deck_36, refill_deck_from_discard, shuffle_deck};
 pub use engine::{apply_event, apply_events, can_cover, handle_command};
 pub use error::GameError;
-pub use event::GameEvent;
+pub use event::{GameEvent, SeatHandSnapshot};
 pub use player::{PlayerId, PlayerKind, PlayerState, PlayerStatus};
 pub use rules::Rules;
 pub use scoring::{apply_total_score_rule, card_score, finish_bonus, hand_score, ScoreRuleResult};

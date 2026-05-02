@@ -1,0 +1,29 @@
+# Traefik dynamic config (file provider). Routes to the Compose service `game101-server`.
+# Used instead of the Docker socket provider so macOS Docker Desktop works without
+# mounting /var/run/docker.sock (often absent; engine uses ~/.docker/run/docker.sock).
+
+http:
+  routers:
+    game101-health:
+      rule: "PathPrefix(`/health`) || PathPrefix(`/live`)"
+      entryPoints:
+        - web
+      service: game101-http
+  services:
+    game101-http:
+      loadBalancer:
+        servers:
+          - url: "http://game101-server:8090"
+
+tcp:
+  routers:
+    game101-zenoh:
+      rule: "HostSNI(`*`)"
+      entryPoints:
+        - zenoh
+      service: game101-zenoh
+  services:
+    game101-zenoh:
+      loadBalancer:
+        servers:
+          - address: "game101-server:7447"

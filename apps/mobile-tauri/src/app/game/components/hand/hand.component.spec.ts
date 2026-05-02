@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { provideTestI18n } from '../../../core/i18n/test-i18n.providers';
 import { LocalGameStore } from '../../store/local-game.store';
 import { FakeLocalGameStore, card, makeView } from '../../testing/test-utils';
 
@@ -8,7 +9,7 @@ import { HandComponent } from './hand.component';
 const setup = () => {
   const store = new FakeLocalGameStore();
   TestBed.configureTestingModule({
-    providers: [{ provide: LocalGameStore, useValue: store }],
+    providers: [{ provide: LocalGameStore, useValue: store }, ...provideTestI18n()],
   });
   const fixture = TestBed.createComponent(HandComponent);
   return { fixture, store };
@@ -36,6 +37,27 @@ describe('HandComponent', () => {
 
     expect(store.playCalls.count).toBe(1);
     expect(store.playCalls.last?.card.id).toBe('h1');
+    expect(store.playCalls.last?.suit).toBeUndefined();
+  });
+
+  it('plays the queen without suit picker when it is the only card', async () => {
+    const { fixture, store } = setup();
+    store.game.set(
+      makeView({
+        yourHand: [card('h2', 'spades', 'queen')],
+      }),
+    );
+    fixture.detectChanges();
+
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.card'),
+    );
+    buttons[0].click();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('.suit-picker-dialog')).toBeNull();
+    expect(store.playCalls.count).toBe(1);
+    expect(store.playCalls.last?.card.id).toBe('h2');
     expect(store.playCalls.last?.suit).toBeUndefined();
   });
 

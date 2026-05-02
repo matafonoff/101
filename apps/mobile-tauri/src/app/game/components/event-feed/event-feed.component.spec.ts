@@ -1,11 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 
+import { provideTestI18n } from '../../../core/i18n/test-i18n.providers';
 import type { GameEventModel } from '../../models';
 import { BOT_ID, HUMAN_ID, makeView } from '../../testing/test-utils';
 
 import { EventFeedComponent } from './event-feed.component';
 
 const renderWith = (events: readonly GameEventModel[]) => {
+  TestBed.configureTestingModule({
+    providers: [...provideTestI18n()],
+  });
   const view = makeView({ lastEvents: events });
   const fixture = TestBed.createComponent(EventFeedComponent);
   fixture.componentRef.setInput('events', view.lastEvents);

@@ -40,3 +40,7 @@ These rules apply to `apps/mobile-tauri/src/app` unless a stage doc overrides th
 - Signals for component/store state where applicable.
 - SCSS with BEM naming.
 - All TypeScript control-flow blocks use braces.
+
+## i18n
+
+See [`i18n_translations.md`](./i18n_translations.md): new UI copy must ship with keys in **all** `public/i18n/*.json` locales.

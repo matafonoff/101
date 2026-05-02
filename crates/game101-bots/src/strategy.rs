@@ -16,16 +16,16 @@ use crate::view::BotPlayerView;
 pub trait BotStrategy: Send + Sync {
     /// Pick the next command for `view.player_id`.
     ///
-    /// Implementations should return `BotError::NotBotTurn` when the bot
-    /// isn't the active player (or, in `MustCoverOwnEight`, the eight's
-    /// owner). Validation beyond turn ownership is left to the engine — the
-    /// strategy guarantees a *legal* play (covering, queen with declared
-    /// suit, draw/end-turn ordering) but not a globally optimal one.
+    /// `rng` is threaded in so strategies and any wrapper layers (e.g.
+    /// `MistakeWrapper`) share a single deterministic source of randomness
+    /// owned by the runtime. Implementations that are deterministic may
+    /// ignore `rng` (pass through to the wrapper).
     fn choose_command(
         &self,
         view: &BotPlayerView,
         memory: &mut BotMemory,
         rules: &Rules,
+        rng: &mut dyn rand::RngCore,
     ) -> Result<GameCommand, BotError>;
 
     /// Update memory in response to an observed engine event.

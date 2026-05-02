@@ -1,0 +1,24 @@
+{
+  // TLS server-auth client configuration.
+  // Corresponds to SecureTransportMode::TlsServerAuth.
+  // Copy to config/zenoh/client.tls.json5 and fill in paths (do not commit).
+  connect: {
+    endpoints: [
+      // Replace with actual server address, e.g. "tls/api.game101.example.com:7447"
+      "tls/REPLACE_WITH_SERVER_HOST:7447"
+    ]
+  },
+  transport: {
+    link: {
+      tls: {
+        // Path to the server's CA certificate bundle (PEM).
+        root_ca_certificate: ".dev-certs/ca-cert.pem"
+      }
+    }
+  },
+  scouting: {
+    multicast: {
+      enabled: false
+    }
+  }
+}

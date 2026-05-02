@@ -29,6 +29,7 @@ impl BotStrategy for IntermediateBot {
         view: &BotPlayerView,
         memory: &mut BotMemory,
         rules: &Rules,
+        _rng: &mut dyn rand::RngCore,
     ) -> Result<GameCommand, BotError> {
         if view.current_player_id != view.player_id {
             return Err(BotError::NotBotTurn);
@@ -172,10 +173,16 @@ fn declared_suit_for_queen(
 mod tests {
     use super::*;
     use game101_core::{Card, CardId, Direction, PlayerId, PlayerStatus, Rank};
+    use rand::SeedableRng;
+    use rand::rngs::StdRng;
     use uuid::Uuid;
 
     use crate::memory::{MemoryPolicy, OpponentDislike};
     use crate::view::PublicPlayer;
+
+    fn rng() -> StdRng {
+        StdRng::seed_from_u64(0)
+    }
 
     fn pid(byte: u8) -> PlayerId {
         let mut bytes = [0u8; 16];
@@ -243,15 +250,12 @@ mod tests {
             card(Suit::Hearts, Rank::Nine),
         );
         let mut mem = fresh_memory();
-        let err = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).unwrap_err();
+        let err = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).unwrap_err();
         assert_eq!(err, BotError::NotBotTurn);
     }
 
     #[test]
     fn intermediate_dumps_high_value_card_first() {
-        // [9♥, A♥] both playable on 9♥ top: nine has weight 0, ace has weight 11+3=14.
-        // Hand size 2 with no queen avoids queen-save. With 3 active players, ace
-        // also gets +5 penalty bonus -> 19. 9 stays at 0. Pick ace.
         let nine = card(Suit::Hearts, Rank::Nine);
         let ace = card(Suit::Hearts, Rank::Ace);
         let v = three_player_view(
@@ -261,7 +265,7 @@ mod tests {
             card(Suit::Hearts, Rank::Nine),
         );
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, .. } => assert_eq!(card_id, ace.id),
             other => panic!("expected PlayCard, got {:?}", other),
@@ -270,12 +274,11 @@ mod tests {
 
     #[test]
     fn intermediate_saves_queen_with_two_card_hand_alternative() {
-        // Hand: queen + nine_hearts (playable on hearts top). Save queen.
         let queen = card(Suit::Spades, Rank::Queen);
         let nine = card(Suit::Hearts, Rank::Nine);
         let v = three_player_view(pid(1), pid(1), vec![queen, nine], card(Suit::Hearts, Rank::Six));
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, .. } => assert_eq!(card_id, nine.id),
             other => panic!("expected PlayCard, got {:?}", other),
@@ -293,7 +296,7 @@ mod tests {
             card(Suit::Hearts, Rank::Nine),
         );
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, declared_suit, .. } => {
                 assert_eq!(card_id, queen.id);
@@ -305,8 +308,8 @@ mod tests {
 
     #[test]
     fn intermediate_must_cover_eight_picks_cheapest() {
-        let nine = card(Suit::Hearts, Rank::Nine); // score 0
-        let ace = card(Suit::Hearts, Rank::Ace); // score 11
+        let nine = card(Suit::Hearts, Rank::Nine);
+        let ace = card(Suit::Hearts, Rank::Ace);
         let mut v = three_player_view(
             pid(1),
             pid(1),
@@ -318,7 +321,7 @@ mod tests {
             eight_card_id: v.top_discard.id,
         };
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, .. } => assert_eq!(card_id, nine.id),
             other => panic!("expected PlayCard, got {:?}", other),
@@ -327,13 +330,11 @@ mod tests {
 
     #[test]
     fn intermediate_three_player_prefers_penalty_card() {
-        // 3 active players: penalty cards get +5 bonus.
-        // Hand: 6♥ (weight 6+3 = 9, +5 = 14) vs 9♥ (weight 0).
         let six = card(Suit::Hearts, Rank::Six);
         let nine = card(Suit::Hearts, Rank::Nine);
         let v = three_player_view(pid(1), pid(1), vec![nine, six], card(Suit::Hearts, Rank::Nine));
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, .. } => assert_eq!(card_id, six.id),
             other => panic!("expected PlayCard, got {:?}", other),
@@ -342,9 +343,6 @@ mod tests {
 
     #[test]
     fn intermediate_uses_dislike_to_pick_card() {
-        // Two playable: 9♥ vs 9♣ (both rank-match the top 9♦).
-        // 9♥ weight 0; 9♣ weight 0. Without dislike, tie-break by index -> 9♥ (index 0).
-        // With dislike P2-Clubs (next opponent), 9♣ gets +8.
         let nine_h = card(Suit::Hearts, Rank::Nine);
         let nine_c = card(Suit::Clubs, Rank::Nine);
         let v = three_player_view(
@@ -359,7 +357,7 @@ mod tests {
             suit: Suit::Clubs,
             remaining_turns: Some(2),
         });
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, .. } => assert_eq!(card_id, nine_c.id),
             other => panic!("expected PlayCard, got {:?}", other),
@@ -368,8 +366,6 @@ mod tests {
 
     #[test]
     fn intermediate_queen_declares_dislike_suit_when_known() {
-        // Force the queen to be the only playable card by giving us a hand
-        // whose other cards don't match the top discard's suit or rank.
         let queen = card(Suit::Hearts, Rank::Queen);
         let mut mem = fresh_memory();
         mem.dislikes.push(OpponentDislike {
@@ -383,7 +379,7 @@ mod tests {
             vec![queen, card(Suit::Diamonds, Rank::Six), card(Suit::Diamonds, Rank::Seven)],
             card(Suit::Spades, Rank::Nine),
         );
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, declared_suit, .. } => {
                 assert_eq!(card_id, queen.id);
@@ -396,7 +392,6 @@ mod tests {
     #[test]
     fn intermediate_queen_declares_majority_suit_otherwise() {
         let queen = card(Suit::Spades, Rank::Queen);
-        // Force queen to be only playable (top is a non-matching suit / rank).
         let v = three_player_view(
             pid(1),
             pid(1),
@@ -404,7 +399,7 @@ mod tests {
             card(Suit::Diamonds, Rank::Nine),
         );
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         match cmd {
             GameCommand::PlayCard { card_id, declared_suit, .. } => {
                 assert_eq!(card_id, queen.id);
@@ -423,7 +418,7 @@ mod tests {
             card(Suit::Hearts, Rank::Nine),
         );
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         assert!(matches!(cmd, GameCommand::DrawCard { player_id } if player_id == pid(1)));
     }
 
@@ -437,7 +432,7 @@ mod tests {
         );
         v.drawn_cards_this_turn = 1;
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         assert!(matches!(cmd, GameCommand::EndTurn { player_id } if player_id == pid(1)));
     }
 
@@ -453,7 +448,7 @@ mod tests {
             eight_card_id: v.top_discard.id,
         };
         let mut mem = fresh_memory();
-        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default()).expect("ok");
+        let cmd = IntermediateBot.choose_command(&v, &mut mem, &Rules::default(), &mut rng()).expect("ok");
         assert!(matches!(cmd, GameCommand::DrawCard { player_id } if player_id == pid(1)));
     }
 
@@ -468,7 +463,7 @@ mod tests {
         v.phase = TurnPhase::RoundFinished { winner_id: pid(2) };
         let mut mem = fresh_memory();
         let err = IntermediateBot
-            .choose_command(&v, &mut mem, &Rules::default())
+            .choose_command(&v, &mut mem, &Rules::default(), &mut rng())
             .unwrap_err();
         assert_eq!(err, BotError::NotBotTurn);
     }
@@ -484,7 +479,7 @@ mod tests {
         v.phase = TurnPhase::GameFinished { winner_id: pid(2) };
         let mut mem = fresh_memory();
         let err = IntermediateBot
-            .choose_command(&v, &mut mem, &Rules::default())
+            .choose_command(&v, &mut mem, &Rules::default(), &mut rng())
             .unwrap_err();
         assert_eq!(err, BotError::NotBotTurn);
     }

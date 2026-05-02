@@ -1,0 +1,41 @@
+syntax = "proto3";
+package game101.common;
+
+message UserId { string value = 1; }
+message RoomId { string value = 2; }
+message GameId { string value = 3; }
+message MatchId { string value = 4; }
+message CardId { string value = 5; }
+
+message Revision { uint64 value = 1; }
+
+message ServerTime {
+  int64 unix_ms = 1;
+}
+
+enum Suit {
+  SUIT_UNSPECIFIED = 0;
+  SUIT_CLUBS = 1;
+  SUIT_DIAMONDS = 2;
+  SUIT_HEARTS = 3;
+  SUIT_SPADES = 4;
+}
+
+enum Rank {
+  RANK_UNSPECIFIED = 0;
+  RANK_SIX = 1;
+  RANK_SEVEN = 2;
+  RANK_EIGHT = 3;
+  RANK_NINE = 4;
+  RANK_TEN = 5;
+  RANK_JACK = 6;
+  RANK_QUEEN = 7;
+  RANK_KING = 8;
+  RANK_ACE = 9;
+}
+
+message Card {
+  CardId id = 1;
+  Suit suit = 2;
+  Rank rank = 3;
+}
